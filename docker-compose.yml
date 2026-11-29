@@ -12,7 +12,7 @@ name: opentemial
 
 services:
   opentemial:
-    # Fertiges Image für amd64 und arm64. Standard ist das neueste Release; mit OPENTEMIAL_VERSION=0.2 (oder 0.2.0)
+    # Fertiges Image für amd64 und arm64. Standard ist das neueste Release; mit OPENTEMIAL_VERSION=1 (oder 1.0, 1.0.0)
     # in der .env bleibt es bei einer Version.
     image: ghcr.io/clysen/opentemial:${OPENTEMIAL_VERSION:-latest}
     restart: unless-stopped

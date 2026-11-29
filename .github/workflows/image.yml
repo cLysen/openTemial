@@ -1,5 +1,5 @@
-# Release-Image für Docker Compose: bei jedem Tag v<version> (z. B. v0.2.0) erst die Tests, dann ein Image für amd64
-# und arm64 nach ghcr.io/clysen/opentemial mit den Tags <version>, <major>.<minor> und latest. Ablauf: docs/release.md.
+# Release-Image für Docker Compose: bei jedem Tag v<version> (z. B. v1.0.0) erst die Tests, dann ein Image für amd64
+# und arm64 nach ghcr.io/clysen/opentemial mit den Tags <version>, <major>.<minor>, <major> und latest. Ablauf: docs/release.md.
 # Actions auf Commit-Hashes gepinnt (Kommentar = Version), wie in tests.yml.
 name: Image
 
@@ -45,6 +45,7 @@ jobs:
           tags: |
             type=semver,pattern={{version}}
             type=semver,pattern={{major}}.{{minor}}
+            type=semver,pattern={{major}}
       - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc  # v7.4.0
         with:
           context: .

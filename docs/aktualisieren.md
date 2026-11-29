@@ -49,8 +49,8 @@ daten-sicherung`).
 | Wo | Was |
 |---|---|
 | Web-App | **Einstellungen → Über openTemial → Version** |
-| Log | `docker compose logs opentemial \| grep "openTemial "` zeigt z. B. `openTemial 0.2.0 (1a2b3c4)` |
-| API | `curl -s http://<server>:8080/api/info` liefert `{"version": "0.2.0", "revision": "…"}` |
+| Log | `docker compose logs opentemial \| grep "openTemial "` zeigt z. B. `openTemial 1.0.0 (1a2b3c4)` |
+| API | `curl -s http://<server>:8080/api/info` liefert `{"version": "1.0.0", "revision": "…"}` |
 | Container | `docker compose ps`: Status `healthy` heißt, die Web-App antwortet |
 
 Die Angabe in Klammern ist der Git-Commit, aus dem das Image gebaut wurde.
@@ -60,8 +60,9 @@ Die Angabe in Klammern ist der Git-Commit, aus dem das Image gebaut wurde.
 Standard ist immer das neueste Release (`latest`). In der `.env` neben der `docker-compose.yml` lässt sich das ändern:
 
 ```sh
-OPENTEMIAL_VERSION=0.2      # bei 0.2 bleiben, Fehlerbehebungen (0.2.1, 0.2.2 …) aber mitnehmen
-OPENTEMIAL_VERSION=0.2.0    # genau diese Version
+OPENTEMIAL_VERSION=1        # bei 1.x bleiben, also nichts, was einen Handgriff verlangt
+OPENTEMIAL_VERSION=1.0      # bei 1.0 bleiben, nur Fehlerbehebungen (1.0.1, 1.0.2 …) mitnehmen
+OPENTEMIAL_VERSION=1.0.0    # genau diese Version
 ```
 
 Danach wie oben `docker compose pull && docker compose up -d`.

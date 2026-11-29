@@ -1,13 +1,13 @@
 # Changelog
 
 Alle Änderungen, die Nutzer betreffen. Neue Versionen oben. Versionen nach [Semver](https://semver.org/lang/de/):
-Solange sie mit 0 beginnen, kann jede neue zweite Stelle (0.2 → 0.3) einen Handgriff verlangen.
+Eine neue erste Stelle (1.x → 2.0) kann einen Handgriff verlangen, neue zweite und dritte Stellen nicht.
 
 Einträge mit **Aktion nötig** verlangen beim Update etwas von dir (z. B. eine Zeile in der `.env`, das Setup-Werkzeug
 aktualisieren oder das Gerät neu einrichten). Alles andere läuft mit `docker compose pull && docker compose up -d` von
 selbst. Ablauf: [docs/aktualisieren.md](docs/aktualisieren.md).
 
-## 0.2.0 – 2026-11-29
+## 1.0.0 – 2026-11-29
 
 ### Neu
 

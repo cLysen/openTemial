@@ -126,7 +126,7 @@ Gerät und Web-App laufen auf **getrennten Ports**. Das Gerät verbindet sich im
   `/api/info`.
 - Release-Tag `v<version>` → `.github/workflows/image.yml`: Tests (ruft `tests.yml` auf), Tag gegen
   `pyproject.toml` prüfen, Image für amd64 und arm64 nach `ghcr.io/clysen/opentemial` (Tags `<version>`,
-  `<major>.<minor>`, `latest`). Ablauf: [release.md](release.md), Änderungen: [CHANGELOG.md](../CHANGELOG.md).
+  `<major>.<minor>`, `<major>`, `latest`). Ablauf: [release.md](release.md), Änderungen: [CHANGELOG.md](../CHANGELOG.md).
 - `docker-compose.yml` nutzt das fertige Image (`OPENTEMIAL_VERSION`, Standard `latest`) mit festem Projektnamen
   `opentemial`, `docker-compose.bauen.yml` baut stattdessen aus dem Repo.
 
