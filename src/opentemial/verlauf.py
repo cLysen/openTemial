@@ -16,6 +16,9 @@ from typing import Any
 
 log = logging.getLogger(__name__)
 
+SCHEMA_VERSION = 1
+"""Stand des Schemas (`PRAGMA user_version`). Bei einer Änderung erhöhen und in `_umstellen` nachziehen."""
+
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS aufguesse (
     id          INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -89,8 +92,20 @@ class Verlauf:
             self.db = sqlite3.connect(":memory:")
         self.db.row_factory = sqlite3.Row
         self.db.executescript(SCHEMA)
-        self.db.execute("PRAGMA user_version = 1")
+        self._umstellen(datei)
         self.db.commit()
+
+    def _umstellen(self, datei: Path | None) -> None:
+        """Bringt eine Datenbank älterer Versionen auf `SCHEMA_VERSION`. Eine neuere bleibt unangetastet."""
+        version = self.db.execute("PRAGMA user_version").fetchone()[0]
+        if version > SCHEMA_VERSION:
+            log.warning("%s stammt von einer neueren openTemial-Version (Schema %d, bekannt bis %d). "
+                        "Besser die Sicherung von vor dem Update zurückspielen.", datei, version, SCHEMA_VERSION)
+            return
+        # 0 heißt neue Datenbank (seit 0.1.0 trägt jede eine Version): SCHEMA hat schon den neuesten Stand angelegt.
+        # Künftige Umstellungen hier anfügen: if 0 < version < 2: ALTER TABLE …
+        if version < SCHEMA_VERSION:
+            self.db.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
 
     def schliessen(self) -> None:
         self.db.close()

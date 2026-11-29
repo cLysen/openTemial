@@ -1,0 +1,37 @@
+# Changelog
+
+Alle Änderungen, die Nutzer betreffen. Neue Versionen oben. Versionen nach [Semver](https://semver.org/lang/de/):
+Solange sie mit 0 beginnen, kann jede neue zweite Stelle (0.2 → 0.3) einen Handgriff verlangen.
+
+Einträge mit **Aktion nötig** verlangen beim Update etwas von dir (z. B. eine Zeile in der `.env`, das Setup-Werkzeug
+aktualisieren oder das Gerät neu einrichten). Alles andere läuft mit `docker compose pull && docker compose up -d` von
+selbst. Ablauf: [docs/aktualisieren.md](docs/aktualisieren.md).
+
+## 0.2.0 – 2026-11-29
+
+### Neu
+
+- **Fertige Images** für amd64 und arm64 unter `ghcr.io/clysen/opentemial`. Zum Betrieb reicht die
+  `docker-compose.yml`, Klonen und Bauen sind nicht mehr nötig. Update mit `docker compose pull && docker compose up -d`,
+  eine Version lässt sich mit `OPENTEMIAL_VERSION` in der `.env` festhalten.
+- **Später starten:** einen Tee für eine feste Zeit einplanen. Der Server startet ihn, warnt schon beim Einplanen (z. B.
+  zu wenig Wasser) und zeigt, falls er nicht starten konnte, den Grund.
+- Die Web-App zeigt die **Version** (Einstellungen → Über openTemial) und nach einem Update **„openTemial wurde
+  aktualisiert – Neu laden“**. Die Version steht auch im Log und unter `/api/info`.
+
+### Geändert
+
+- Meldet sich das Gerät länger nicht, zeigt die Übersicht „Nicht erreichbar“ mit der letzten Meldung statt „bereit“.
+- Nach einem Update reicht einmal Neuladen, die Web-App holt ihre Dateien zuerst vom Server.
+
+### Aktion nötig
+
+- **Nur wer bisher das Repo geklont hat:** einmal `git pull`, danach `docker compose pull && docker compose up -d`.
+  Wer das Repo in einen Ordner mit anderem Namen als `openTemial` geklont hat, muss die Daten einmalig umziehen, siehe
+  [Umstieg vom geklonten Repo](docs/aktualisieren.md#umstieg-vom-geklonten-repo-bis-version-010).
+- Das Setup-Werkzeug muss nicht aktualisiert, das Gerät nicht neu eingerichtet werden.
+
+## 0.1.0 – 2026-11-29
+
+Erste Veröffentlichung: lokale Cloud für den Temial, Web-App (PWA) mit Fernbrühen, mehreren Aufgüssen, Pause,
+Abbruch, Presets, Verlauf und Wartungsanzeige, dazu `opentemial setup` zum Umstellen des Geräts.

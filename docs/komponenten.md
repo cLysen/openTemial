@@ -53,6 +53,7 @@ Gerät und Web-App laufen auf **getrennten Ports**. Das Gerät verbindet sich im
 | `POST /api/geraete/{serie}/naechster-aufguss`, `…/aufguesse-beenden` | Teerunde: nächsten Aufguss senden (ohne Aufwecken, Ziehzeit + `ziehzeit_plus` je weiterem Aufguss) bzw. `remoteTea done` |
 | `GET /api/geplant`, `POST /api/geplant`, `PUT/DELETE /api/geplant/{id}` | Geplanter Tee, siehe Planer |
 | `GET /healthz` | Erreichbarkeit (`{"status": "ok"}`), ohne Gerätedaten, für Healthchecks und Reverse-Proxys |
+| `GET /api/info` | `{version, revision}`: Version aus `pyproject.toml`, Git-Commit des Images (`OPENTEMIAL_REVISION`, sonst leer) |
 | `GET /api/grenzen` | Grenzen für das Formular |
 | `GET /api/ereignisse` | Server-Sent Events: erst `stand` je Gerät, dann jede Änderung |
 
@@ -89,6 +90,9 @@ Gerät und Web-App laufen auf **getrennten Ports**. Das Gerät verbindet sich im
   und Farbe (aus dem Auftrag bzw. der Vorwerk-Sorte), Werte, Aufguss n/x, abgebrochen (phase 6 gesehen).
 - Statistik ohne abgebrochene Aufgüsse: heute, 7 Tage, gesamt (Anzahl, Menge), je Tag der letzten 14 Tage, häufigste
   Sorten. Tage nach der Ortszeit des Servers (`TZ`).
+- Schema-Stand in `PRAGMA user_version` (`SCHEMA_VERSION`). Ältere Datenbanken stellt `_umstellen` beim Start um,
+  eine neuere (nach der Rückkehr zu einer alten openTemial-Version) bleibt unangetastet, mit Warnung im Log. Ebenso
+  warnen `presets.json` und `geplant.json`, wenn ihr Feld `version` neuer ist als `DATEN_VERSION`.
 - API: `GET /api/verlauf` (`?vor=<id>&anzahl=1–100`, Antwort `{eintraege, mehr}`), `DELETE /api/verlauf/{id}`,
   `GET /api/statistik`.
 - **Wartung:** Beginn und Ende von `deviceState` 2–5 (Kurzspülung, Reinigung, Entkalken, Restentleerung) als Tabelle
@@ -103,14 +107,28 @@ Gerät und Web-App laufen auf **getrennten Ports**. Das Gerät verbindet sich im
   „Später starten“ auf `#/bruehen` öffnet ein Blatt zur Wahl der Zeit; geplante Tees stehen in der Übersicht. Am Handy wechselt der linke Knopf unten zwischen
   Übersicht und Verlauf (angezeigt wird, was nicht offen ist). Live über `EventSource('/api/ereignisse')`.
 - PWA: `manifest.webmanifest` und `sw.js` (beide unter `/`), Icons in `icons/` (aus den eigenen SVGs, erzeugt mit
-  `tools/pwa-icons.sh`). Der Service Worker legt die App-Hülle in den Cache (Seite: Netz zuerst, `vendor/`: Cache
-  zuerst, eigene Dateien: Cache und im Hintergrund auffrischen); `/api/` geht nie über den Cache. Browser erlauben
-  Service Worker und Installation nur über HTTPS oder localhost.
+  `tools/pwa-icons.sh`). Der Service Worker legt die App-Hülle in den Cache (Seite und eigene Dateien: Netz zuerst,
+  der Cache nur ohne Verbindung; `vendor/` außer dem Lucide-Sprite: Cache zuerst); `/api/` geht nie über den Cache.
+  Passend dazu sendet der Server `Cache-Control: no-cache` für eigene Dateien und `immutable` für die versionierten
+  Fremddateien. Browser erlauben Service Worker und Installation nur über HTTPS oder localhost.
+- Updates: Die App merkt sich beim Laden `/api/info`. Verbindet sich die Live-Verbindung neu (z. B. nach einem
+  Neustart des Servers) und die Version ist eine andere, zeigt sie oben „openTemial wurde aktualisiert“ mit „Neu
+  laden“. Die Version steht auch in den Einstellungen. Ablauf für Nutzer: [aktualisieren.md](aktualisieren.md).
 - Stil: `css/app.css` (App-Bausteine), `css/opentemial.css` (Farben und eigene Teile).
   Farbschema Auto/Hell/Dunkel (`js/farbschema.js`).
 - Fremde Dateien nur frei lizenziert und gepinnt: `vendor/bootstrap-5.3.8` (MIT), `vendor/lucide-1.53.0` (ISC, nur
   die Icons aus `lucide.txt`, erzeugt mit `tools/lucide.py`). Landschaft, Tasse mit losem Tee und Icon sind eigene
   SVG-Zeichnungen.
+
+## Auslieferung
+- Version nur in `pyproject.toml`; `opentemial.__version__` liest sie aus den Paket-Metadaten, `REVISION` aus
+  `OPENTEMIAL_REVISION` (setzt das Dockerfile aus `ARG REVISION`). Beides steht im Log beim Start und in
+  `/api/info`.
+- Release-Tag `v<version>` → `.github/workflows/image.yml`: Tests (ruft `tests.yml` auf), Tag gegen
+  `pyproject.toml` prüfen, Image für amd64 und arm64 nach `ghcr.io/clysen/opentemial` (Tags `<version>`,
+  `<major>.<minor>`, `latest`). Ablauf: [release.md](release.md), Änderungen: [CHANGELOG.md](../CHANGELOG.md).
+- `docker-compose.yml` nutzt das fertige Image (`OPENTEMIAL_VERSION`, Standard `latest`) mit festem Projektnamen
+  `opentemial`, `docker-compose.bauen.yml` baut stattdessen aus dem Repo.
 
 ## Noch offen
 - **Setup-Werkzeug** `opentemial setup` (`einrichtung.py`): WLAN und `BaseHost` über das lokale Setup-Protokoll

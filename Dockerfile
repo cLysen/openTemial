@@ -13,9 +13,17 @@ COPY src ./src
 RUN uv sync --frozen --no-dev --no-editable
 
 FROM python:3.14-slim-trixie
+# Git-Commit, aus dem das Image gebaut ist (setzt der Image-Workflow); erscheint im Log und in der Web-App
+ARG REVISION=""
+LABEL org.opencontainers.image.title="openTemial" \
+      org.opencontainers.image.description="Lokale Cloud für die Teemaschine Vorwerk Temial (inoffiziell)" \
+      org.opencontainers.image.source="https://github.com/cLysen/openTemial" \
+      org.opencontainers.image.licenses="MIT" \
+      org.opencontainers.image.revision="${REVISION}"
 ENV PATH="/app/.venv/bin:$PATH" \
     PYTHONUNBUFFERED=1 \
-    OPENTEMIAL_DATEN=/daten
+    OPENTEMIAL_DATEN=/daten \
+    OPENTEMIAL_REVISION=${REVISION}
 RUN useradd --uid 1000 --no-create-home --home-dir /daten opentemial \
     && mkdir /daten && chown opentemial:opentemial /daten
 COPY --from=bauen /app/.venv /app/.venv

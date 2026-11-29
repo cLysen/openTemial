@@ -156,6 +156,8 @@ html[data-bs-theme="dark"]:has(.app-opentemial) { --ot-himmel: linear-gradient(1
 
 /* Hinweisband oben: was am Gerät nicht passt */
 .ot-banner { background: var(--bs-warning-bg-subtle); }
+.ot-update { box-shadow: var(--app-schatten), inset 4px 0 0 var(--app-akzent-mitte); }
+.ot-update .app-blase { color: var(--app-akzent); background: color-mix(in srgb, var(--app-akzent-hell) 22%, transparent); }
 .ot-banner b { color: var(--bs-warning-text-emphasis); }
 .ot-hero .ot-banner { margin-bottom: 1rem !important; }
 .ot-hero.mit-band { min-height: 27rem; }

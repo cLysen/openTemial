@@ -18,7 +18,7 @@ from typing import Any, Callable
 
 from . import protokoll as p
 from .geraet import GeraetNichtBereit, Registry
-from .presets import _atomar_schreiben
+from .presets import DATEN_VERSION, _atomar_schreiben, _version_pruefen
 
 log = logging.getLogger(__name__)
 
@@ -87,7 +87,9 @@ class Planer:
         if not self.datei or not self.datei.exists():
             return
         try:
-            eintraege = json.loads(self.datei.read_text(encoding="utf-8")).get("plaene", [])
+            daten = json.loads(self.datei.read_text(encoding="utf-8"))
+            _version_pruefen(self.datei, daten)
+            eintraege = daten.get("plaene", [])
         except (ValueError, AttributeError) as e:
             log.warning("Pläne in %s nicht lesbar: %s", self.datei, e)
             return
@@ -112,7 +114,8 @@ class Planer:
     def _schreiben(self) -> None:
         if self.datei:
             # Rechte 600 (mkstemp): Die Pläne enthalten die Seriennummer des Geräts.
-            _atomar_schreiben(self.datei, {"version": 1, "plaene": [pl.als_json() for pl in self.plaene.values()]})
+            _atomar_schreiben(self.datei, {"version": DATEN_VERSION,
+                                           "plaene": [pl.als_json() for pl in self.plaene.values()]})
 
     def _geaendert(self) -> None:
         try:

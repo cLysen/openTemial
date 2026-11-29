@@ -1,5 +1,7 @@
 import asyncio
 import json
+import tomllib
+from pathlib import Path
 
 import pytest
 
@@ -277,6 +279,15 @@ async def test_kurzer_bereitschaftsstatus_beim_naechsten_aufguss(api_client, ver
     assert registry.geraete[SERIE].naechster_aufguss_moeglich
 
 
+async def test_info_mit_version_aus_pyproject(api_client):
+    # Die Web-App vergleicht die Version nach jedem Wiederverbinden und bietet bei einer neuen das Neuladen an
+    pyproject = tomllib.loads((Path(__file__).parents[1] / "pyproject.toml").read_text(encoding="utf-8"))
+    info = await (await api_client.get("/api/info")).json()
+    assert info["version"] == pyproject["project"]["version"]
+    assert "revision" in info
+    assert await (await api_client.get("/healthz")).json() == {"status": "ok"}    # ohne Version, ist offen
+
+
 async def test_pwa_dateien(api_client):
     r = await api_client.get("/manifest.webmanifest")
     assert r.status == 200 and r.headers["Content-Type"].startswith("application/manifest+json")
@@ -299,8 +310,10 @@ async def test_cache_regeln(api_client):
     # Eigene Dateien immer nachfragen, sonst sieht die App nach einem Update alte Stände
     for pfad in ("/", "/static/js/app.js", "/static/css/opentemial.css"):
         assert (await api_client.get(pfad)).headers["Cache-Control"] == "no-cache", pfad
-    r = await api_client.get("/static/vendor/lucide-1.53.0/sprite.svg")
+    r = await api_client.get("/static/vendor/bootstrap-5.3.8/bootstrap.min.css")
     assert "immutable" in r.headers["Cache-Control"]
+    # Das Sprite wächst mit neuen Icons unter demselben Pfad
+    assert (await api_client.get("/static/vendor/lucide-1.53.0/sprite.svg")).headers["Cache-Control"] == "no-cache"
     assert "Cache-Control" not in (await api_client.get("/api/presets")).headers
 
 

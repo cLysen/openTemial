@@ -1,13 +1,20 @@
 # openTemial mit Docker Compose. Start: `docker compose up -d`, danach die Web-App unter http://<rechner>:8080.
 # Das Gerät muss per Setup auf diesen Rechner zeigen (BaseHost http://<rechner>:8765).
 # Einstellungen optional in einer .env neben dieser Datei (Vorlage: .env.example).
+# Update: `docker compose pull && docker compose up -d`, Einzelheiten in docs/aktualisieren.md.
+# Selbst bauen statt das fertige Image zu laden: siehe docker-compose.bauen.yml.
 #
 # Achtung: Die Web-App hat keine Anmeldung. Nur im eigenen Netz betreiben oder WEB_BIND=127.0.0.1 setzen und einen
 # Reverse-Proxy mit Anmeldung davorschalten.
+
+# Fester Projektname: Das Daten-Volume heißt so immer "opentemial_daten", egal wie der Ordner heißt.
+name: opentemial
+
 services:
   opentemial:
-    build: .
-    image: opentemial:lokal
+    # Fertiges Image für amd64 und arm64. Standard ist das neueste Release; mit OPENTEMIAL_VERSION=0.2 (oder 0.2.0)
+    # in der .env bleibt es bei einer Version.
+    image: ghcr.io/clysen/opentemial:${OPENTEMIAL_VERSION:-latest}
     restart: unless-stopped
     environment:
       TZ: ${TZ:-Europe/Berlin}
@@ -18,8 +25,8 @@ services:
       - "${GERAETE_BIND:-0.0.0.0}:${GERAETE_PORT:-8765}:8765"   # das Gerät
       - "${WEB_BIND:-0.0.0.0}:${WEB_PORT:-8080}:8080"           # Web-App und API
     volumes:
-      # Presets, Einstellungen, letzter Gerätezustand. Standard ist das Docker-Volume "daten"; mit DATEN_DIR=./daten
-      # liegt alles neben dieser Datei (der Ordner muss dann dem Benutzer 1000 gehören).
+      # Presets, Einstellungen, Verlauf, geplante Tees, letzter Gerätezustand. Standard ist das Docker-Volume "daten";
+      # mit DATEN_DIR=./daten liegt alles neben dieser Datei (der Ordner muss dann dem Benutzer 1000 gehören).
       - ${DATEN_DIR:-daten}:/daten
 
 volumes:

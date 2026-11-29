@@ -10,6 +10,7 @@ from typing import Any
 
 from aiohttp import web
 
+from . import REVISION, __version__
 from . import protokoll as p
 from .geraet import Geraet, GeraetNichtBereit, Registry
 from .planer import Planer, PlanNichtOffen
@@ -123,6 +124,11 @@ async def abbrechen(request: web.Request) -> web.Response:
 async def healthz(request: web.Request) -> web.Response:
     """Erreichbarkeit für Healthchecks und Reverse-Proxys: ohne Gerätedaten, damit sie auch ohne Anmeldung offen sein darf."""
     return _json({"status": "ok"})
+
+
+async def info(request: web.Request) -> web.Response:
+    """Version des Servers: Die Web-App erkennt daran nach einem Neustart, dass sie neu laden sollte."""
+    return _json({"version": __version__, "revision": REVISION})
 
 
 async def grenzen(request: web.Request) -> web.Response:
@@ -329,8 +335,9 @@ async def service_worker(request: web.Request) -> web.StreamResponse:
 async def _cache_regeln(request: web.Request, antwort: web.StreamResponse) -> None:
     # Ohne Cache-Control raten Browser eine Haltbarkeit aus Last-Modified und liefern nach einem Update alte Dateien.
     # Eigene Dateien deshalb immer nachfragen (ETag, meist 304), die versionierten Fremddateien dürfen ewig bleiben.
+    # Ausnahme ist das Lucide-Sprite: tools/lucide.py baut es bei jedem neuen Icon neu, unter demselben Pfad.
     pfad = request.path
-    if pfad.startswith("/static/vendor/"):
+    if pfad.startswith("/static/vendor/") and not pfad.endswith("/sprite.svg"):
         antwort.headers.setdefault("Cache-Control", "public, max-age=31536000, immutable")
     elif pfad == "/" or pfad.startswith("/static/"):
         antwort.headers.setdefault("Cache-Control", "no-cache")
@@ -358,6 +365,7 @@ def app(registry: Registry, presets: PresetSpeicher, einstellungen: Einstellunge
     r.add_post("/api/geraete/{serie}/aufguesse-beenden", aufguesse_beenden)
     r.add_post("/api/geraete/{serie}/naechster-aufguss", naechster_aufguss)
     r.add_get("/healthz", healthz)
+    r.add_get("/api/info", info)
     r.add_get("/api/grenzen", grenzen)
     r.add_get("/api/presets", presets_liste)
     r.add_post("/api/presets", preset_anlegen)

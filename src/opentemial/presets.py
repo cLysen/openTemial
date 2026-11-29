@@ -86,6 +86,21 @@ def app_presets() -> list[Preset]:
 APP_PRESETS = {pr.id: pr for pr in app_presets()}
 
 
+DATEN_VERSION = 1
+"""Format der JSON-Dateien mit Versionsfeld (presets.json, geplant.json). Neuere openTemial-Versionen lesen ältere
+Dateien und stellen sie selbst um; zurück zu einer älteren Version geht nur mit einer Sicherung
+(docs/aktualisieren.md)."""
+
+
+def _version_pruefen(datei: Path, daten: Any) -> None:
+    """Warnt, wenn eine Datei von einer neueren openTemial-Version stammt (z. B. nach der Rückkehr zu einer alten)."""
+    version = daten.get("version") if isinstance(daten, dict) else None
+    if isinstance(version, int) and version > DATEN_VERSION:
+        log.warning("%s stammt von einer neueren openTemial-Version (Format %d, bekannt bis %d); "
+                    "Einträge können fehlen. Besser die Sicherung von vor dem Update zurückspielen.",
+                    datei, version, DATEN_VERSION)
+
+
 def _atomar_schreiben(datei: Path, daten: Any) -> None:
     """Schreibt atomar: erst in eine temporäre Datei, dann umbenennen."""
     datei.parent.mkdir(parents=True, exist_ok=True)
@@ -111,6 +126,7 @@ class PresetSpeicher:
         if not self.datei.exists():
             return
         daten = json.loads(self.datei.read_text(encoding="utf-8"))
+        _version_pruefen(self.datei, daten)
         eintraege = daten.get("presets", [])
         if [(d.get("name"), d.get("temperatur"), d.get("menge"), d.get("ziehzeit")) for d in eintraege] == ALTE_STANDARD:
             log.info("Alte Standard-Presets in %s entfernt (ersetzt durch die App-Presets)", self.datei)
@@ -126,7 +142,7 @@ class PresetSpeicher:
             self.presets[pr.id] = pr
 
     def _schreiben(self) -> None:
-        _atomar_schreiben(self.datei, {"version": 1, "presets": [pr.als_json() for pr in self.presets.values()]})
+        _atomar_schreiben(self.datei, {"version": DATEN_VERSION, "presets": [pr.als_json() for pr in self.presets.values()]})
 
     def liste(self) -> list[Preset]:
         return list(self.presets.values())

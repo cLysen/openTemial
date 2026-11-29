@@ -112,3 +112,11 @@ async def test_api_preset_ungueltig(api_client, daten):
 
 async def test_api_preset_kein_json(api_client):
     assert (await api_client.post("/api/presets", data="x")).status == 400
+
+
+def test_datei_einer_neueren_version(tmp_path, caplog):
+    datei = tmp_path / "presets.json"
+    datei.write_text(json.dumps({"version": 2, "presets": [EIGENES | {"id": "eigen-1"}]}), encoding="utf-8")
+    s = PresetSpeicher(datei)
+    assert "neueren openTemial-Version" in caplog.text
+    assert [pr.name for pr in s.liste()] == ["Oolong"]          # lesbares wird trotzdem übernommen

@@ -1,0 +1,13 @@
+# Image selbst aus dem geklonten Repo bauen statt das fertige von GHCR zu laden (Entwicklung, eigene Änderungen):
+#
+#   docker compose -f docker-compose.yml -f docker-compose.bauen.yml up -d --build
+#
+# Mit Commit in Log und Web-App: zusätzlich REVISION=$(git rev-parse HEAD) davor setzen.
+services:
+  opentemial:
+    image: opentemial:lokal
+    pull_policy: build
+    build:
+      context: .
+      args:
+        REVISION: ${REVISION:-}

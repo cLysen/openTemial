@@ -7,6 +7,7 @@
 **Deine Temial-Teemaschine wieder vernetzt: lokal, privat, ohne Hersteller-Cloud.**
 
 [![Tests](https://img.shields.io/github/actions/workflow/status/cLysen/openTemial/tests.yml?branch=main&style=flat-square&label=Tests&labelColor=0f3d22&color=1f7a35)](https://github.com/cLysen/openTemial/actions/workflows/tests.yml)
+[![Release](https://img.shields.io/github/v/release/cLysen/openTemial?style=flat-square&label=Release&labelColor=0f3d22&color=1f7a35)](CHANGELOG.md)
 [![Lizenz: MIT](https://img.shields.io/badge/Lizenz-MIT-8cc63f?style=flat-square&labelColor=0f3d22)](LICENSE)
 [![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-1f7a35?style=flat-square&logo=python&logoColor=white&labelColor=0f3d22)](pyproject.toml)
 [![aiohttp](https://img.shields.io/badge/aiohttp-3.14-1f7a35?style=flat-square&logo=aiohttp&logoColor=white&labelColor=0f3d22)](https://docs.aiohttp.org/)
@@ -78,18 +79,20 @@ möglich, weil die Codes signiert sind.
 
 > [!NOTE]
 > **Du brauchst:** einen Temial mit Firmware 4.6.4 (nur damit erprobt), einen Rechner, der dauerhaft im Heimnetz
-> läuft (z. B. Raspberry Pi oder NAS) mit Docker und einer **festen IP-Adresse**, und für das einmalige Setup einen
+> läuft (z. B. Raspberry Pi mit 64-Bit-System oder NAS) mit Docker und einer **festen IP-Adresse**, und für das einmalige Setup einen
 > Laptop mit WLAN, git und [uv](https://docs.astral.sh/uv/). Die IP-Adresse wird beim Setup fest ins Gerät
 > geschrieben. Ändert sie sich, muss das Setup wiederholt werden.
 
 **1. Server starten** (auf dem Server)
 
 ```sh
-git clone https://github.com/cLysen/openTemial.git && cd openTemial
+mkdir opentemial && cd opentemial
+curl -fsSLO https://raw.githubusercontent.com/cLysen/openTemial/main/docker-compose.yml
 docker compose up -d
 ```
 
-Die Web-App läuft jetzt unter `http://<server>:8080`, das Gerät wird sich auf Port `8765` verbinden.
+Docker lädt das fertige Image (amd64 und arm64) von `ghcr.io/clysen/opentemial`. Die Web-App läuft jetzt unter
+`http://<server>:8080`, das Gerät wird sich auf Port `8765` verbinden.
 
 > [!TIP]
 > **Port schon belegt?** Lege neben `docker-compose.yml` eine `.env` an (Vorlage [.env.example](.env.example)), zum
@@ -126,15 +129,21 @@ Tee brühen. 🍵
 ## Betrieb
 
 ```sh
-docker compose logs -f                      # Log ansehen
-git pull && docker compose up -d --build    # Update
+docker compose logs -f                          # Log ansehen
+docker compose pull && docker compose up -d     # Update auf das neueste Release
 ```
+
+- **Updates:** Was sich ändert, steht im [Changelog](CHANGELOG.md). Daten sichern, bei einer Version bleiben,
+  zurückgehen, Version prüfen: [Anleitung Aktualisieren](docs/aktualisieren.md). Nach einem Update zeigt die Web-App
+  „openTemial wurde aktualisiert“ mit „Neu laden“.
 
 - **Einstellungen** über eine `.env` neben `docker-compose.yml` (Vorlage [.env.example](.env.example)): Ports,
   Daten-Ordner, Log-Stufe, Mitschnitt. Die Daten (Presets, Einstellungen, Verlauf, letzter Gerätezustand) liegen im
   Docker-Volume `opentemial_daten`.
 - **Firewall:** Docker gibt veröffentlichte Ports an der Host-Firewall (z. B. firewalld) vorbei frei. Durch
   `restart: unless-stopped` startet openTemial nach einem Neustart des Rechners von selbst.
+- **Selbst bauen** statt das fertige Image zu laden (im geklonten Repo):
+  `docker compose -f docker-compose.yml -f docker-compose.bauen.yml up -d --build`.
 - **Ohne Docker:** als Python-Paket mit `uv tool install .` bzw. `pipx install .`, danach `opentemial` (Daten in
   `~/.local/share/opentemial`).
 
@@ -191,6 +200,7 @@ Die Doku ist auf Deutsch und liegt in [docs/](docs/README.md):
 | | |
 |---|---|
 | [Anleitung Einrichtung](docs/einrichtung.md) | Gerät Schritt für Schritt auf openTemial umstellen |
+| [Aktualisieren](docs/aktualisieren.md) · [Changelog](CHANGELOG.md) | Updates einspielen, Daten sichern, Version prüfen; was sich geändert hat |
 | [Protokoll](docs/protokoll.md) | was das Gerät sendet und erwartet, Setup-Protokoll mit Prüfsumme |
 | [Komponenten](docs/komponenten.md) | Aufbau von Server und Web-App |
 | [Roadmap](docs/roadmap.md) · [Offene Fragen](docs/offene-fragen.md) | was noch offen und was noch unklar ist |
@@ -200,9 +210,10 @@ Die Doku ist auf Deutsch und liegt in [docs/](docs/README.md):
 
 openTemial is a self-hosted replacement for the shut-down Vorwerk cloud of the **Temial** tea machine. A small Python
 server (aiohttp) takes the place of the manufacturer's device socket, and a mobile-first web app (installable as a
-PWA) brings back remote brewing: temperature, amount, steeping time, multiple infusions, pause, cancel, presets and a
-brewing history. `opentemial setup` points the machine at your own server via its local setup protocol, without a
-factory reset. Runs with Docker Compose or as a Python package. The documentation is in German; the
+PWA) brings back remote brewing: temperature, amount, steeping time, multiple infusions, scheduled start, pause,
+cancel, presets and a brewing history. `opentemial setup` points the machine at your own server via its local setup
+protocol, without a factory reset. Runs with Docker Compose (prebuilt images for amd64/arm64 on
+`ghcr.io/clysen/opentemial`, update with `docker compose pull && docker compose up -d`) or as a Python package. The documentation is in German; the
 [quick start](#schnellstart) and the [setup guide](docs/einrichtung.md) work well with a browser translator.
 
 ## Hinweise

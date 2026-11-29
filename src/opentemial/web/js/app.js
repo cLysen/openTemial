@@ -30,6 +30,8 @@ const z = {
   alleAppPresets: [],       // für die Einstellungen, auch ausgeblendete
   grenzen: null,
   sse: false,
+  info: null,             // Version des Servers beim Laden der Seite (/api/info)
+  neueVersion: null,      // Version nach einem Server-Neustart, wenn sie abweicht: Hinweis „Neu laden“
   laden: true,
   form: null,             // Werte im Formular (Zubereiten oder Preset)
   offen: null,            // aufgeklappte Zeile im Formular
@@ -351,6 +353,25 @@ function satzHtml(g) {
   return karten + wartung + standby;
 }
 
+function versionText(info) {
+  return info ? `${info.version}${info.revision ? ` (${info.revision.slice(0, 7)})` : ""}` : "";
+}
+
+function updateHtml() {
+  // Nach einem Update läuft im Browser noch die alte App; erst Neuladen holt die neuen Dateien
+  if (!z.neueVersion) return "";
+  return `<div class="app-karte app-hinweiskarte ot-update mb-3"><span class="app-blase">${ic("refresh-cw")}</span>
+    <div class="app-hinweiskarte-text"><b>openTemial wurde aktualisiert</b><span>Version ${esc(versionText(z.neueVersion))}</span></div>
+    <button type="button" class="app-knopf-leise" data-aktion="neu-laden">Neu laden</button></div>`;
+}
+
+async function versionPruefen() {
+  const r = await api("GET", "/info");
+  if (!r.ok) return;
+  if (!z.info) z.info = r.daten;
+  else if (r.daten.version !== z.info.version || r.daten.revision !== z.info.revision) z.neueVersion = r.daten;
+}
+
 function bannerHtml(g, r) {
   // Betrifft ein Problem den laufenden Vorgang (das Gerät hält an), steht es oben: in der Übersicht als erste Zeile im
   // weißen Hauptbereich, sonst unter der Kopfzeile. „Tee zubereiten“ hat eine eigene Liste.
@@ -639,6 +660,9 @@ function einstellungenSeite() {
     <p class="app-leise small">Die neun Teesorten aus der Vorwerk-Liste mit ihren Werten. Ausgeblendete erscheinen weder in der
       Übersicht noch bei den Presets. Gilt für alle, die diese App nutzen.</p>
     <div class="app-gruppe">${zeilen || `<div class="ot-zeile app-leise">Wird geladen …</div>`}</div>
+    <h2 class="app-titel mt-4">Über openTemial</h2>
+    <div class="app-gruppe"><div class="ot-zeile">${ic("info")}<span class="ot-zeile-text"><span class="fw-semibold">Version</span>
+        <small>Änderungen stehen im Changelog</small></span><span class="app-leise">${esc(versionText(z.info) || "unbekannt")}</span></div></div>
     <p class="app-leise small mt-3">openTemial ist inoffiziell und hat keine Verbindung zu Vorwerk. „Temial“ ist eine Marke von Vorwerk.</p>
   </div></div>`;
 }
@@ -1070,7 +1094,7 @@ function zeichnen() {
   if (r.seite === "verlauf" && (vorigeSeite !== "verlauf" || (!v.geladen && !v.fehler)) && !v.laedt) verlaufLaden();
   vorigeSeite = r.seite;
   navigation(r);
-  setzen($("[data-banner]"), bannerHtml(geraet(), r));
+  setzen($("[data-banner]"), updateHtml() + bannerHtml(geraet(), r));
   if (schluessel !== letzteSeite) {
     letzteSeite = schluessel;
     if (r.seite === "einstellungen" && !z.alleAppPresets.length) alleAppPresetsLaden().then(neuZeichnen);
@@ -1268,6 +1292,7 @@ document.addEventListener("click", (ev) => {
     else if (a === "preset-speichern") presetSpeichern();
     else if (a === "preset-loeschen") presetLoeschen();
     else if (HINWEISE[a]) meldung(HINWEISE[a]);
+    else if (a === "neu-laden") location.reload();
     else if (a === "app-presets-alle") appPresetsSetzen([]);
     else if (a === "app-presets-keine") appPresetsSetzen(z.alleAppPresets.map((p) => p.id));
     else if (a === "verlauf-mehr") verlaufLaden(true);
@@ -1350,6 +1375,7 @@ function liveStarten() {
   es.onopen = () => {
     z.sse = true;
     geplantLaden().then(geplantAktualisieren);
+    versionPruefen().then(zeichnen);    // nach einem Server-Neustart: neue Version?
     if (z.verlauf.fehler) { z.verlauf.fehler = null; z.verlauf.geladen = false; }
     zeichnen();
   };
@@ -1358,7 +1384,7 @@ function liveStarten() {
 
 async function start() {
   const [grenzen, geraete, einstellungen] = await Promise.all([api("GET", "/grenzen"), api("GET", "/geraete"),
-    api("GET", "/einstellungen"), presetsLaden(), wartungLaden(), geplantLaden()]);
+    api("GET", "/einstellungen"), presetsLaden(), wartungLaden(), geplantLaden(), versionPruefen()]);
   if (grenzen.ok) z.grenzen = grenzen.daten;
   if (einstellungen.ok) z.einstellungen = einstellungen.daten;
   if (geraete.ok) geraete.daten.forEach(geraetSetzen);

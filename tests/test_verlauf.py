@@ -1,4 +1,5 @@
 import datetime as dt
+import sqlite3
 
 from conftest import SERIE, bruehstatus, geraetestatus, vom_geraet, warten_bis
 from opentemial.verlauf import Eintrag, Verlauf
@@ -154,3 +155,17 @@ async def test_ziehen_vorzeitig_beendet(api_client, verbinden, registry):
     await warten_bis(lambda: len(registry.verlauf.liste()) == 1)
     [e] = await _verlauf(api_client)
     assert e["ziehzeit"] == 10 and not e["abgebrochen"]
+
+
+def test_schemaversion(tmp_path, caplog):
+    datei = tmp_path / "verlauf.sqlite3"
+    Verlauf(datei).schliessen()
+    assert sqlite3.connect(datei).execute("PRAGMA user_version").fetchone()[0] == 1
+    # Datenbank einer neueren Version (z. B. nach der Rückkehr zu einer älteren): Warnung, Version bleibt
+    db = sqlite3.connect(datei)
+    db.execute("PRAGMA user_version = 7")
+    db.commit()
+    db.close()
+    Verlauf(datei).schliessen()
+    assert "neueren openTemial-Version" in caplog.text
+    assert sqlite3.connect(datei).execute("PRAGMA user_version").fetchone()[0] == 7

@@ -10,7 +10,9 @@ const HUELLE = [
 ];
 
 self.addEventListener("install", (ev) => {
-  ev.waitUntil(caches.open(CACHE).then((c) => c.addAll(HUELLE)).then(() => self.skipWaiting()));
+  // cache: "reload" holt die Hülle am HTTP-Cache des Browsers vorbei, sonst landen alte Stände im neuen Cache
+  ev.waitUntil(caches.open(CACHE).then((c) => c.addAll(HUELLE.map((u) => new Request(u, { cache: "reload" }))))
+    .then(() => self.skipWaiting()));
 });
 
 self.addEventListener("activate", (ev) => {
@@ -49,7 +51,9 @@ self.addEventListener("fetch", (ev) => {
   const anfrage = ev.request;
   const url = new URL(anfrage.url);
   if (anfrage.method !== "GET" || url.origin !== self.location.origin || url.pathname.startsWith("/api/")) return;
+  // Das Lucide-Sprite wächst mit jedem neuen Icon unter demselben Pfad, es zählt deshalb als eigene Datei
+  const fremd = url.pathname.startsWith("/static/vendor/") && !url.pathname.endsWith("/sprite.svg");
   if (anfrage.mode === "navigate") ev.respondWith(netzZuerst(anfrage, "/"));
-  else if (url.pathname.startsWith("/static/vendor/")) ev.respondWith(cacheZuerst(anfrage));
+  else if (fremd) ev.respondWith(cacheZuerst(anfrage));
   else if (url.pathname.startsWith("/static/")) ev.respondWith(netzZuerst(anfrage, anfrage));
 });

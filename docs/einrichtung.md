@@ -39,7 +39,9 @@ zweite zeigt die Hilfe. Ab hier braucht der Laptop kein Internet mehr. Meldet di
 einmal `uv tool update-shell` ausführen und ein neues Terminal öffnen.
 
 Wer das Repo ohnehin geklont hat, kann stattdessen im Repo-Ordner `uv run --extra setup opentemial setup …`
-verwenden. Später entfernen: `uv tool uninstall opentemial`.
+verwenden. Auf den neuesten Stand bringen: `uv tool upgrade opentemial` (nötig nur, wenn der
+[Changelog](../CHANGELOG.md) es sagt, siehe [aktualisieren.md](aktualisieren.md#setup-werkzeug-auf-dem-laptop)).
+Später entfernen: `uv tool uninstall opentemial`.
 
 ## Schritt 2: Am Temial „Connect“ wählen
 

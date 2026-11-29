@@ -51,3 +51,5 @@ clock-plus
 # Geplanter Tee
 alarm-clock
 calendar-plus
+# Hinweis nach einem Update
+refresh-cw

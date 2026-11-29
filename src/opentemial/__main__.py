@@ -13,7 +13,7 @@ from pathlib import Path
 
 from aiohttp import web
 
-from . import __version__, api, gateway
+from . import api, gateway, version_text
 from .geraet import Registry
 from .planer import Planer
 from .presets import Einstellungen, PresetSpeicher
@@ -34,7 +34,7 @@ def _datenordner() -> Path:
 def argumente(argv: list[str] | None = None) -> argparse.Namespace:
     a = argparse.ArgumentParser(prog="opentemial", description="Lokale Cloud für die Teemaschine Temial",
                                 epilog="Gerät einrichten (WLAN und BaseHost setzen): opentemial setup --help")
-    a.add_argument("--version", action="version", version=f"openTemial {__version__}")
+    a.add_argument("--version", action="version", version=f"openTemial {version_text()}")
     a.add_argument("--host", default=_umgebung("HOST", "0.0.0.0"),
                    help="Adresse für beide Ports (Standard 0.0.0.0, Umgebung OPENTEMIAL_HOST)")
     a.add_argument("--geraete-port", type=int, default=int(_umgebung("GERAETE_PORT", "8765")),
@@ -55,6 +55,7 @@ async def laufen(args: argparse.Namespace) -> None:
     presets = PresetSpeicher(args.daten / "presets.json")
     einstellungen = Einstellungen(args.daten / "einstellungen.json")
     planer = Planer(args.daten / "geplant.json", registry)
+    log.info("openTemial %s", version_text())
     log.info("Daten in %s (%d eigene Presets, %d geplante Tees)", args.daten, len(presets.liste()),
              sum(pl.offen for pl in planer.liste()))
     mitschnitt = gateway.Mitschnitt(args.mitschnitt) if args.mitschnitt else None
