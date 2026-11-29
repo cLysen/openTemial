@@ -97,10 +97,17 @@ Die Web-App läuft jetzt unter `http://<server>:8080`, das Gerät wird sich auf 
 
 **2. Gerät umstellen** (einmalig, auf dem Laptop)
 
-Am Temial „Connect“ wählen, den QR-Code mit dem Handy auslesen, den Laptop mit dem WLAN `Temial-XXXXX` verbinden und:
+Im Heim-WLAN das Setup-Werkzeug installieren:
 
 ```sh
-uv run --extra setup opentemial setup --ssid "<Heim-WLAN>" --basehost http://<server-ip>:8765
+uv tool install 'opentemial[setup] @ git+https://github.com/cLysen/openTemial'
+```
+
+Dann am Temial „Connect“ wählen, den QR-Code mit dem Handy auslesen, den Laptop mit dem WLAN `Temial-XXXXX`
+verbinden und:
+
+```sh
+opentemial setup --ssid "<Heim-WLAN>" --basehost http://<server-ip>:8765
 ```
 
 👉 **Jeder Schritt mit Bildschirmausgaben und Fehlerhilfe: [Anleitung Einrichtung](docs/einrichtung.md).**

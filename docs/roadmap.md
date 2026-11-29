@@ -16,8 +16,6 @@ gebaut ist, steht in [entscheidungen.md](entscheidungen.md), und was am Gerät b
 
 ## Ausbau
 
-- [ ] Setup-Werkzeug ohne Klonen installieren (`pipx install` bzw. `uv tool install` direkt von GitHub mit Extra
-      `setup`) prüfen und in der [Anleitung](einrichtung.md) ergänzen.
 - [ ] Idee: Einrichtungs-Assistent in der Web-App (QR per Handyfoto, WLAN-Auswahl), bei dem ein Server mit WLAN das
       Setup selbst ausführt. Nur als optionaler Zusatz, weil er das WLAN des Hosts steuern müsste (siehe
       [entscheidungen.md](entscheidungen.md)).

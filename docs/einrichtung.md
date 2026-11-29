@@ -17,7 +17,7 @@ Servers.
 |---|---|
 | **Temial** | mit Firmware 4.6.4 (nur damit erprobt), Wasser im Tank |
 | **Server** | läuft schon mit openTemial, siehe [Schnellstart](../README.md#schnellstart). Er braucht eine **feste IP-Adresse** im Heimnetz (statisch oder per DHCP-Reservierung im Router) |
-| **Laptop** | mit WLAN, [git](https://git-scm.com/) und [uv](https://docs.astral.sh/uv/getting-started/installation/). Linux, macOS oder Windows. Kann auch der Server selbst sein, wenn er WLAN hat |
+| **Laptop** | mit WLAN, [uv](https://docs.astral.sh/uv/getting-started/installation/) und [git](https://git-scm.com/) (uv braucht git für die Installation von GitHub). Linux, macOS oder Windows. Kann auch der Server selbst sein, wenn er WLAN hat |
 | **Handy** | mit einer QR-Scanner-App (die Kamera-App reicht oft) |
 | **Heim-WLAN** | Name (SSID) und Passwort des WLANs, in das der Temial soll |
 
@@ -25,17 +25,21 @@ Notiere dir vorab die **IP-Adresse deines Servers** und den Geräte-Port (Standa
 `BaseHost`, zum Beispiel `http://192.168.0.20:8765`. Der Laptop muss diese Adresse nicht erreichen können, der Temial
 schon.
 
-## Schritt 1: openTemial auf den Laptop holen
+## Schritt 1: Setup-Werkzeug auf dem Laptop installieren
 
 Einmalig, solange der Laptop noch im Heim-WLAN ist:
 
 ```sh
-git clone https://github.com/cLysen/openTemial.git
-cd openTemial
-uv run --extra setup opentemial setup --help
+uv tool install 'opentemial[setup] @ git+https://github.com/cLysen/openTemial'
+opentemial setup --help
 ```
 
-Der letzte Befehl lädt die nötigen Pakete und zeigt die Hilfe. Ab hier braucht der Laptop kein Internet mehr.
+Der erste Befehl installiert openTemial samt Setup-Werkzeug direkt von GitHub (ein Klonen ist nicht nötig), der
+zweite zeigt die Hilfe. Ab hier braucht der Laptop kein Internet mehr. Meldet die Shell `opentemial` nicht gefunden,
+einmal `uv tool update-shell` ausführen und ein neues Terminal öffnen.
+
+Wer das Repo ohnehin geklont hat, kann stattdessen im Repo-Ordner `uv run --extra setup opentemial setup …`
+verwenden. Später entfernen: `uv tool uninstall opentemial`.
 
 ## Schritt 2: Am Temial „Connect“ wählen
 
@@ -74,10 +78,10 @@ Lass den QR-Code auf dem Display stehen.
 
 ## Schritt 5: Probelauf (ändert nichts)
 
-Im Ordner `openTemial` auf dem Laptop:
+Auf dem Laptop:
 
 ```sh
-uv run --extra setup opentemial setup --nur-lesen
+opentemial setup --nur-lesen
 ```
 
 Füge bei der Frage nach dem QR-Inhalt den Text aus Schritt 3 ein. Er wird nicht angezeigt. Wenn alles passt, siehst du:
@@ -101,7 +105,7 @@ behält seine bisherige Einstellung. Den Probelauf kannst du auch überspringen.
 ## Schritt 6: Einrichten
 
 ```sh
-uv run --extra setup opentemial setup --ssid "MeinWLAN" --basehost http://192.168.0.20:8765
+opentemial setup --ssid "MeinWLAN" --basehost http://192.168.0.20:8765
 ```
 
 - `--ssid`: Name deines Heim-WLANs, genau so geschrieben wie in der Liste aus Schritt 5. Mit Leerzeichen in
@@ -136,14 +140,14 @@ in der [README](../README.md#als-app-installieren).
 | `Das Gerät sieht das WLAN nicht` | Name falsch geschrieben (Groß-/Kleinschreibung zählt) oder das WLAN ist außer Reichweite. Bei einem versteckten WLAN zusätzlich `--sicherheit 4` (WPA2/WPA3) bzw. `3` (WPA2) angeben. |
 | `Gerät meldet Fehler …` | Das Gerät hat die Einstellungen abgelehnt, möglicherweise wegen eines falschen WLAN-Passworts. Passwort prüfen und mit neuem QR-Code wiederholen. |
 | `… ist N Byte lang, erlaubt sind höchstens …` | SSID (32), WLAN-Passwort (63) oder BaseHost (64) zu lang. Umlaute zählen doppelt. |
-| `Für das Setup fehlt das Paket „cryptography“` | `uv run` ohne `--extra setup` aufgerufen. |
+| `Für das Setup fehlt das Paket „cryptography“` | Ohne das Extra installiert: `uv tool install` wie in Schritt 1 mit `[setup]` wiederholen, im geklonten Repo `uv run --extra setup` verwenden. |
 | Web-App zeigt das Gerät nicht als verbunden | Läuft der Server (`docker compose ps`)? Stimmt die IP im BaseHost? Lässt die Firewall des Servers Port 8765 aus dem Heimnetz zu? Im Log nachsehen: `docker compose logs -f`. Notfalls die Einrichtung mit der richtigen Adresse wiederholen. |
 
 ## Für Fortgeschrittene
 
 - **Ohne Abfragen:** QR-Inhalt, WLAN und BaseHost können auch aus Umgebungsvariablen kommen (`TEMIAL_QR`,
   `TEMIAL_WIFI_SSID`, `TEMIAL_WIFI_KEY`, `TEMIAL_BASEHOST`), etwa aus einer Datei, die nur du lesen kannst:
-  `uv run --extra setup --env-file setup.env opentemial setup --ja`. Passwort und Pairing-Code nie als
+  `(set -a; . ./setup.env; opentemial setup --ja)` bzw. im Repo `uv run --extra setup --env-file setup.env opentemial setup --ja`. Passwort und Pairing-Code nie als
   Kommandozeilen-Argument übergeben, sie landen sonst in der Shell-History.
 - **Was genau passiert:** Das Protokoll (AES-256-CTR, Rahmen, Prüfsumme) ist in
   [protokoll.md](protokoll.md#setup-lokal-tcp-4478) beschrieben.
