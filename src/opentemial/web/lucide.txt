@@ -1,0 +1,50 @@
+# Lucide-Icons der Web-App (https://lucide.dev/icons). Nach einer Änderung: python3 -I tools/lucide.py
+version 1.53.0
+
+# Gerüst und Navigation
+house
+bookmark
+coffee
+plus
+check
+x
+chevron-left
+chevron-right
+sun
+moon
+sun-moon
+
+# Status
+thermometer
+droplet
+droplets
+timer
+wifi
+wifi-off
+power
+triangle-alert
+info
+circle-check
+trash
+leaf
+glass-water
+
+# Steuerung und Presets
+play
+pause
+square
+pencil
+trash-2
+minus
+
+# Aufgüsse, Aufwecken, Einstellungen, Vorlage
+layers
+sunrise
+settings
+copy
+sliders-horizontal
+
+# Verlauf
+history
+# Ziehzeit je Aufguss
+clock-plus

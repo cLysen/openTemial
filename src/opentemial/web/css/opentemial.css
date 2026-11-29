@@ -1,0 +1,205 @@
+/* openTemial: Farben und Bausteine, die es nur hier gibt. Grundlage: app.css (App-Stil).
+   Farbwelt nach dem Vorbild des Temial: Grün (Limette → Grün) und Weiß, dunkelgrüne Überschriften. */
+
+.app-opentemial { --app-akzent: #1f7a35; --app-akzent-hell: #8cc63f; --app-akzent-mitte: #3fa045;
+  --app-akzent-dunkel: #1d6b30; --ot-ueberschrift: #0f3d22; --ot-papier: #f3f1ea; }
+[data-bs-theme="dark"] .app-opentemial { --app-akzent: #74d382; --ot-ueberschrift: var(--app-text); --ot-papier: #1d211c; }
+html[data-bs-theme="light"]:has(.app-opentemial) { --app-grund: #f6f8f5; --app-feld: #eef2ec; }
+html[data-bs-theme="dark"]:has(.app-opentemial) { --app-grund: #0d110e; --app-karte: #161b17; --app-feld: #1f2620; }
+.app-opentemial h1, .app-opentemial h2, .app-opentemial .app-marke { color: var(--ot-ueberschrift); }
+
+/* Icons aus dem Lucide-Sprite: Strich in der Textfarbe, Größe der Schrift */
+.ic { width: 1.15em; height: 1.15em; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round;
+  stroke-linejoin: round; flex-shrink: 0; vertical-align: -0.18em; }
+
+/* Seitengerüst ohne Server-Templates */
+body { min-height: 100dvh; -webkit-tap-highlight-color: transparent; }
+main.container { max-width: 1080px; padding-bottom: calc(6.5rem + env(safe-area-inset-bottom)); }
+@media (min-width: 768px) { main.container { padding-bottom: 1rem; } }
+.seitenfuss { max-width: 1080px; color: var(--app-leise); }
+.seitenfuss button { color: var(--app-leise); text-decoration: none; font-size: inherit; }
+.seitenfuss button:hover { color: var(--app-text); }
+@media (max-width: 767.98px) { .seitenfuss { padding-bottom: calc(5.5rem + env(safe-area-inset-bottom)) !important; } }
+.app-marke .ot-logo { width: 34px; height: 34px; border-radius: 0.6rem; }
+.app-nav a .ic, .app-nav .app-fab-knopf { display: none; }
+.ot-einstellungen { margin-left: auto; flex-shrink: 0; }
+/* Runder Knopf als reiner Hinweis (Servieren, Startet): leiser, ohne Verlauf */
+.app-unten .ot-fab-hinweis .app-fab { background: var(--app-karte); color: var(--app-akzent) !important;
+  box-shadow: var(--app-schatten), 0 0 0 5px var(--app-grund); }
+.app-unten .ot-fab-hinweis { color: var(--app-leise); }
+@media (min-width: 768px) { .app-nav + .ot-einstellungen { margin-left: 0; } }
+
+/* --- Hauptbereich der Übersicht: helle, dunstige Landschaft mit Teeterrassen (wie der Startbildschirm am Gerät) --- */
+.ot-hero { position: relative; overflow: hidden; display: flex; flex-direction: column; min-height: 21rem;
+  margin: -0.5rem calc(-0.5 * var(--bs-gutter-x, 1.5rem)) 1.25rem;
+  padding: 1.25rem calc(0.5 * var(--bs-gutter-x, 1.5rem)) 1.5rem; border-radius: 0 0 1.75rem 1.75rem;
+  background: var(--ot-himmel); color: var(--ot-ueberschrift); box-shadow: var(--app-schatten); }
+.ot-hero.mit-ring { min-height: 28rem; }
+.ot-hero > :not(.ot-landschaft) { position: relative; z-index: 1; }
+.ot-landschaft { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 62%; }
+@media (min-width: 768px) { .ot-landschaft { height: 55%; } }
+[data-bs-theme="dark"] .ot-landschaft { filter: brightness(0.42) saturate(0.85); }
+.ot-hero h1 { font-size: 2rem; font-weight: 700; letter-spacing: -0.03em; margin: 0; }
+.ot-hero-unter { display: flex; align-items: center; gap: 0.45rem; color: var(--app-leise); font-weight: 500; }
+.ot-hero-text { max-width: 24rem; margin: 0.35rem 0 0; color: var(--app-text); font-size: 1.05rem; }
+@media (min-width: 768px) {
+  .ot-hero { margin: 0.25rem 0 1.5rem; border-radius: 1.75rem; padding: 1.75rem 2rem; min-height: 19rem; }
+  .ot-hero.mit-ring { min-height: 26rem; }
+}
+html[data-bs-theme="light"]:has(.app-opentemial) { --ot-himmel: linear-gradient(180deg, #ffffff 0%, #f4f6f6 45%, #e9eeee 100%); }
+html[data-bs-theme="dark"]:has(.app-opentemial) { --ot-himmel: linear-gradient(180deg, #161b19 0%, #121715 100%); }
+.ot-punkt { display: inline-block; width: 0.55rem; height: 0.55rem; border-radius: 50%; background: var(--app-leise); }
+.ot-punkt.online { background: var(--app-akzent-mitte); box-shadow: 0 0 0 3px color-mix(in srgb, var(--app-akzent-mitte) 25%, transparent); }
+.ot-punkt.standby { background: #d9a520; }
+
+/* Ring: Fortschritt und Restzeit, nur während eines Vorgangs */
+.ot-ring { position: relative; width: min(14.5rem, 64vw); aspect-ratio: 1; margin: 1rem auto 0.6rem; }
+.ot-ring > svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
+.ot-ring circle { fill: none; stroke-width: 7; }
+.ot-ring .spur { stroke: color-mix(in srgb, var(--app-akzent) 14%, transparent); }
+.ot-ring .lauf { stroke: url(#ot-ring-verlauf); stroke-linecap: round; transition: stroke-dashoffset 1s linear; }
+.ot-ring-mitte { position: absolute; inset: 9%; display: flex; flex-direction: column; align-items: center;
+  justify-content: center; gap: 0.15rem; border-radius: 50%; color: var(--ot-ueberschrift);
+  background: color-mix(in srgb, var(--app-karte) 78%, transparent); backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px); }
+.ot-ring-mitte .ic { width: 1.5rem; height: 1.5rem; color: var(--app-akzent); }
+.ot-ring-mitte .ot-gross-ic { width: 3.2rem; height: 3.2rem; stroke-width: 1.6; }
+.ot-ring-zeit { font-size: clamp(2.4rem, 12vw, 3.1rem); font-weight: 700; line-height: 1; letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums; }
+.ot-ring-klein { font-size: 0.85rem; color: var(--app-leise); }
+.ot-ring.pausiert .lauf { opacity: 0.45; }
+.ot-schritte { display: flex; gap: 0.35rem; justify-content: center; flex-wrap: wrap; font-size: 0.78rem; }
+.ot-schritt { padding: 0.15rem 0.6rem; border-radius: 999px; color: var(--app-leise);
+  background: color-mix(in srgb, var(--app-karte) 75%, transparent); }
+.ot-schritt.erledigt { color: var(--app-akzent); }
+.ot-schritt.aktiv { background: var(--app-akzent-mitte); color: #fff; font-weight: 600; }
+
+/* Runde Aktionsknöpfe unter dem Hauptbereich */
+.ot-aktionen { display: flex; justify-content: center; gap: 2.5rem; margin: -0.25rem 0 1.5rem; }
+.ot-rund { display: flex; flex-direction: column; align-items: center; gap: 0.45rem; padding: 0; border: 0;
+  background: none; color: var(--app-text); font-size: 0.85rem; font-weight: 500; text-decoration: none; }
+.ot-rund:hover { color: var(--app-text); }
+.ot-rund > span:first-child { display: inline-flex; align-items: center; justify-content: center; width: 3.6rem; height: 3.6rem;
+  border-radius: 50%; color: #fff; background: linear-gradient(135deg, var(--app-akzent-hell), var(--app-akzent-dunkel));
+  box-shadow: 0 8px 20px color-mix(in srgb, var(--app-akzent-dunkel) 35%, transparent); transition: transform 0.15s; }
+.ot-rund > span:first-child .ic { width: 1.5rem; height: 1.5rem; stroke-width: 2.4; }
+.ot-rund.leise > span:first-child { color: var(--app-akzent); background: var(--app-karte); box-shadow: var(--app-schatten); }
+.ot-rund:active > span:first-child { transform: scale(0.94); }
+.ot-rund:disabled { opacity: 0.5; }
+
+.ot-satz { text-align: center; margin: 0 auto 1.25rem; max-width: 26rem; }
+.ot-satz b { display: block; color: var(--ot-ueberschrift); font-size: 1.05rem; }
+.ot-satz span { color: var(--app-leise); }
+
+/* Schnellstart: Presets als wischbare Karten */
+.ot-leiste { display: flex; gap: 0.75rem; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none;
+  margin: 0 calc(-0.5 * var(--bs-gutter-x, 1.5rem)) 0.75rem; padding: 0.25rem calc(0.5 * var(--bs-gutter-x, 1.5rem)) 0.9rem; }
+.ot-leiste::-webkit-scrollbar { display: none; }
+.ot-preset { flex: 0 0 8.75rem; scroll-snap-align: start; display: flex; flex-direction: column; align-items: flex-start;
+  gap: 0.55rem; padding: 0.95rem 1rem; border: 0; border-radius: 1.25rem; background: var(--app-karte);
+  box-shadow: var(--app-schatten); color: var(--app-text); text-align: left; text-decoration: none; transition: transform 0.15s; }
+.ot-preset:hover { color: var(--app-text); }
+.ot-preset:active { transform: scale(0.97); }
+.ot-preset b { font-weight: 600; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ot-preset-info { font-size: 0.8rem; color: var(--app-leise); }
+@media (min-width: 768px) { .ot-leiste { flex-wrap: wrap; overflow: visible; margin: 0 0 0.75rem; padding: 0.25rem 0 0.9rem; } }
+.ot-farbpunkt { display: inline-flex; align-items: center; justify-content: center; width: 2.4rem; height: 2.4rem;
+  border-radius: 50%; flex-shrink: 0; background: var(--farbe, var(--app-akzent)); color: #fff; }
+.ot-farbpunkt .ic { width: 1.15rem; height: 1.15rem; }
+.ot-farbpunkt.neu { background: var(--app-feld); color: var(--app-akzent); }
+.ot-farbpunkt.hell { color: rgba(0, 0, 0, 0.6); }
+
+/* --- Tee zubereiten: Bild oben, darunter Zeilen mit grünen Werten --- */
+.ot-bild { position: relative; margin: -0.5rem calc(-0.5 * var(--bs-gutter-x, 1.5rem)) 1.25rem; height: 13.5rem;
+  overflow: hidden; background: var(--ot-papier); border-radius: 0 0 1.75rem 1.75rem; }
+.ot-bild svg { width: 100%; height: 100%; display: block; }
+.ot-bild .app-zurueck { position: absolute; top: 0.75rem; left: 0.75rem; z-index: 1; }
+@media (min-width: 768px) { .ot-bild { margin: 0.25rem 0 1.5rem; border-radius: 1.75rem; height: 15rem; } }
+.ot-titel h1 { font-size: 1.9rem; font-weight: 700; letter-spacing: -0.03em; margin: 0; }
+.ot-titel p { color: var(--app-leise); margin: 0.1rem 0 1rem; }
+.ot-zeile { display: flex; align-items: center; gap: 0.95rem; width: 100%; padding: 1rem 1.1rem; border: 0;
+  background: none; color: var(--app-text); text-align: left; }
+.app-gruppe > * + * { border-top: 1px solid var(--app-linie); }
+.ot-zeile > .ic { width: 1.35rem; height: 1.35rem; color: var(--app-leise); }
+.ot-zeile-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.ot-zeile-text small { font-size: 0.78rem; color: var(--app-leise); }
+.ot-zeile-wert { color: var(--app-akzent); font-weight: 600; font-size: 1.1rem; font-variant-numeric: tabular-nums; }
+.ot-zeile .app-pfeil { transition: transform 0.2s; }
+.ot-zeile[aria-expanded="true"] .app-pfeil { transform: rotate(90deg); }
+.ot-editor { padding: 0.25rem 1.1rem 1.1rem; border-top: 0 !important; }
+.ot-editor[hidden] { display: none; }
+.ot-regler { display: flex; align-items: center; gap: 0.75rem; }
+.ot-regler .form-range { flex: 1; }
+.ot-regler .app-knopf-leise { width: 2.75rem; height: 2.75rem; padding: 0; border-radius: 50%; }
+.ot-name { border: 0; background: transparent; color: var(--app-akzent); font-weight: 600; font-size: 1.1rem; padding: 0;
+  width: 100%; outline: none; }
+.ot-name::placeholder { color: var(--app-leise); font-weight: 400; }
+.ot-auswahl { display: flex; gap: 0.5rem; overflow-x: auto; scrollbar-width: none; margin: 0 calc(-0.5 * var(--bs-gutter-x, 1.5rem)) 1rem;
+  padding: 0.15rem calc(0.5 * var(--bs-gutter-x, 1.5rem)) 0.35rem; }
+.ot-auswahl::-webkit-scrollbar { display: none; }
+@media (min-width: 768px) { .ot-auswahl { flex-wrap: wrap; margin: 0 0 1rem; padding: 0.15rem 0 0.35rem; } }
+.ot-auswahl .app-chip { padding: 0.45rem 0.9rem; }
+.ot-auswahl .app-chip[aria-pressed="true"] { background: var(--app-akzent); color: var(--app-auf-akzent, #fff); }
+.ot-farben { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+.ot-farbe { width: 2.4rem; height: 2.4rem; padding: 0; border: 0; border-radius: 50%; background: var(--farbe);
+  box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.08); }
+.ot-farbe[aria-pressed="true"] { outline: 3px solid var(--app-akzent); outline-offset: 2px; }
+/* Ausgeblendetes App-Preset in den Einstellungen: ausgegraut, der Schalter bleibt bedienbar */
+.ot-zeile.ot-aus > :not(.app-schalter) { opacity: 0.4; filter: grayscale(1); transition: opacity 0.15s; }
+.ot-fehler { color: var(--bs-danger-text-emphasis); font-size: 0.85rem; padding: 0 1.1rem 0.8rem; }
+
+/* Hinweisband oben: was am Gerät nicht passt */
+.ot-banner { background: var(--bs-warning-bg-subtle); }
+.ot-banner b { color: var(--bs-warning-text-emphasis); }
+.ot-hero .ot-banner { margin-bottom: 1rem !important; }
+.ot-hero.mit-band { min-height: 27rem; }
+.ot-hero.mit-band.mit-ring { min-height: 34rem; }
+
+/* Kacheln: Zustand des Geräts, nicht auf die Höhe der Nachbarspalte ziehen */
+.app-opentemial .app-kacheln { height: auto; }
+.ot-kachel-gut { color: var(--app-akzent); }
+
+/* Blatt (Rückfrage) */
+.app-blatt .modal-footer { flex-direction: column; align-items: stretch; gap: 0.5rem; }
+.app-blatt .modal-footer > * { margin: 0; }
+
+/* Meldungen (Toasts): oben, am Handy über die ganze Breite */
+.meldungen { position: fixed; top: env(safe-area-inset-top); right: 0; z-index: 1090; padding: 1rem; }
+.meldungen .toast { --bs-toast-max-width: 380px; border: 0; border-radius: 1rem; background: var(--app-text);
+  color: var(--app-grund); box-shadow: 0 0.5rem 1.5rem rgba(0, 0, 0, 0.25); }
+.meldungen .toast.fehler { background: var(--bs-danger); color: #fff; }
+.meldungen .toast-body { display: flex; align-items: center; gap: 0.6rem; font-weight: 500; }
+@media (max-width: 575.98px) {
+  .meldungen { left: 0; padding: 0.5rem; }
+  .meldungen .toast { width: 100%; --bs-toast-max-width: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ot-ring .lauf, .ot-preset, .ot-rund > span:first-child, .app-knopf, .ot-zeile .app-pfeil { transition: none; }
+}
+
+/* --- Verlauf: Balken je Tag, Anteil je Sorte, Einträge mit Uhrzeit --- */
+.ot-diagramm { display: grid; grid-template-columns: repeat(14, 1fr); gap: 0.3rem; height: 10.5rem;
+  padding: 0.9rem 0.8rem 0.6rem; }
+.ot-balken { display: flex; flex-direction: column; align-items: center; gap: 0.3rem; min-width: 0; }
+.ot-balken-flaeche { flex: 1; min-height: 0; width: 100%; display: flex; flex-direction: column; align-items: center;
+  justify-content: flex-end; gap: 0.2rem; }
+.ot-balken-saeule { display: block; width: 100%; max-width: 1.4rem; height: max(var(--h), 3px); max-height: calc(100% - 1.1rem);
+  border-radius: 0.35rem; background: color-mix(in srgb, var(--app-akzent-mitte) 45%, transparent); flex-shrink: 0; }
+.ot-balken.heute .ot-balken-saeule { background: linear-gradient(180deg, var(--app-akzent-hell), var(--app-akzent-mitte)); }
+.ot-balken-zahl { font-size: 0.68rem; color: var(--app-leise); font-variant-numeric: tabular-nums; min-height: 1em; }
+.ot-balken-tag { font-size: 0.68rem; color: var(--app-leise); }
+.ot-balken.heute .ot-balken-tag { color: var(--app-akzent); font-weight: 600; }
+.ot-anteil { display: block; height: 0.35rem; margin-top: 0.35rem; border-radius: 1rem; background: var(--app-feld); overflow: hidden; }
+.ot-anteil > span { display: block; width: var(--anteil); height: 100%; border-radius: inherit; background: var(--app-akzent-mitte); }
+.ot-eintrag { cursor: pointer; }
+.ot-eintrag-zeit { display: flex; flex-direction: column; align-items: flex-end; font-variant-numeric: tabular-nums;
+  font-weight: 600; white-space: nowrap; }
+.ot-eintrag-zeit small { font-size: 0.72rem; font-weight: 400; color: var(--app-leise); }
+.ot-eintrag.ot-aus > :not(.ot-eintrag-loeschen) { opacity: 0.45; filter: grayscale(1); }
+@media (min-width: 768px) { .ot-statistik { grid-template-columns: repeat(4, 1fr); height: auto; } }
+.ot-eintrag { gap: 0.75rem; padding-right: 0.5rem; }
+.ot-eintrag-loeschen { display: inline-flex; align-items: center; justify-content: center; width: 2.2rem; height: 2.2rem;
+  margin-left: -0.25rem; border: 0; border-radius: 50%; background: none; color: var(--app-leise); flex-shrink: 0; }
+.ot-eintrag-loeschen:hover { color: var(--bs-danger-text-emphasis); background: var(--app-feld); }
+.app-kachel-wert.ot-kachel-klein { font-size: 1.2rem; }

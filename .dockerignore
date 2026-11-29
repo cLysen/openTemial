@@ -1,0 +1,9 @@
+# Nur pyproject.toml, uv.lock, README.md, LICENSE und src/ gehen ins Image (siehe Dockerfile)
+*
+!pyproject.toml
+!uv.lock
+!README.md
+!LICENSE
+!src/
+**/__pycache__
+**/*.pyc

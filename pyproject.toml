@@ -1,0 +1,36 @@
+[project]
+name = "opentemial"
+version = "0.1.0"
+description = "Lokale Cloud für die Teemaschine Vorwerk Temial (inoffiziell)"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.11"
+dependencies = [
+    "aiohttp>=3.14.5,<3.15",
+]
+
+[project.optional-dependencies]
+# Nur für `opentemial setup` (AES für das Setup-Protokoll); der Server braucht es nicht.
+setup = [
+    "cryptography>=50.0.2,<51",
+]
+
+[project.scripts]
+opentemial = "opentemial.__main__:main"
+
+[dependency-groups]
+dev = [
+    "pytest==9.2.0",
+    "pytest-aiohttp==1.1.1",
+    "cryptography==50.0.2",
+]
+
+[build-system]
+requires = ["uv_build>=0.13,<0.14"]
+build-backend = "uv_build"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"

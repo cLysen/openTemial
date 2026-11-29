@@ -1,0 +1,329 @@
+/* App-Stil von openTemial: Kopfzeile, Leiste unten mit rundem Knopf, weiche Karten, Hauptkarte, Kacheln, Blatt von unten. Handy zuerst.
+   Eigenes für openTemial steht in opentemial.css. */
+
+/* --- Farben je Farbschema --- */
+html[data-bs-theme="light"]:has(.app) {
+  --app-grund: #f3f4f8; --app-karte: #ffffff; --app-feld: #f2f3f7; --app-text: #1b2130; --app-leise: #687083;
+  --app-linie: rgba(16, 24, 40, 0.08); --app-schatten: 0 1px 2px rgba(16, 24, 40, 0.04), 0 10px 30px rgba(16, 24, 40, 0.06);
+  --app-ernst-bg: #fde3d6; --app-ernst-text: #8a3210; --app-ernst-rand: #f5b391; }
+html[data-bs-theme="dark"]:has(.app) {
+  --app-grund: #0e1015; --app-karte: #181b22; --app-feld: #21252e; --app-text: #e9ebf1; --app-leise: #9aa2b4;
+  --app-linie: rgba(255, 255, 255, 0.08); --app-schatten: 0 1px 2px rgba(0, 0, 0, 0.3), 0 10px 30px rgba(0, 0, 0, 0.25);
+  --app-ernst-bg: #4a2412; --app-ernst-text: #f5b391; --app-ernst-rand: #8a3a17; }
+
+/* auch <html>: als PWA scheint der Grund hinter den Systemleisten durch (sonst weiß) */
+html:has(.app), body:has(.app) { background: var(--app-grund); color: var(--app-text); }
+body:has(.app) main { padding-top: 0 !important; max-width: 1080px; }
+body:has(.app) .seitenfuss { border-top: 0 !important; max-width: 1080px; }
+.app { --bs-body-color: var(--app-text); --bs-secondary-color: var(--app-leise); --bs-border-color: var(--app-linie);
+  --bs-link-color: var(--app-akzent); --bs-link-hover-color: var(--app-akzent);
+  letter-spacing: -0.005em; }
+/* schlichte Textlinks in der Akzentfarbe; :where hält die Regel schwach, Navigation und Knöpfe färben selbst */
+.app :where(a:not([class])) { color: var(--app-akzent); }
+.app-leise { color: var(--app-leise); }
+.app code { color: var(--app-text); }
+
+/* --- Kopfzeile und Navigation --- */
+.app-kopf { position: sticky; top: 0; z-index: 1020; display: flex; align-items: center; gap: 1.5rem;
+  margin: 0 calc(-0.5 * var(--bs-gutter-x, 1.5rem)) 0.5rem;
+  padding: calc(0.75rem + env(safe-area-inset-top)) calc(0.5 * var(--bs-gutter-x, 1.5rem)) 0.75rem;
+  background: color-mix(in srgb, var(--app-grund) 82%, transparent); backdrop-filter: saturate(1.4) blur(14px);
+  -webkit-backdrop-filter: saturate(1.4) blur(14px); }
+.app-marke { display: inline-flex; align-items: center; gap: 0.6rem; color: var(--app-text); text-decoration: none;
+  font-weight: 700; font-size: 1.15rem; letter-spacing: -0.02em; }
+.app-marke:hover { color: var(--app-text); }
+.app-marke img { border-radius: 0.6rem; }
+.app-nav { display: none; gap: 0.25rem; margin-left: auto; }
+@media (min-width: 768px) { .app-nav { display: flex; } }
+.app-nav a { display: inline-flex; align-items: center; padding: 0.45rem 0.9rem; border-radius: 999px;
+  color: var(--app-leise); text-decoration: none; font-weight: 500; }
+.app-nav a:hover { color: var(--app-text); background: var(--app-feld); }
+.app-nav a.aktiv { color: var(--app-text); background: var(--app-karte); box-shadow: var(--app-schatten); }
+/* dieselben Links wie unten (_nav.html der App): oben ohne Icons und ohne den runden Knopf */
+.app-nav .ic, .app-nav .app-fab-knopf { display: none; }
+.app-kopf > .app-knopf { margin-left: auto; }
+.app-nav + .app-knopf { margin-left: 0; }
+
+/* Unten am Handy: zwei Ziele und in der Mitte der runde Knopf (Brühen). Die Ziele sind Links oder Knöpfe,
+   eine Zahl am Icon in .app-unten-zahl */
+.app-unten { position: fixed; left: 0; right: 0; bottom: 0; z-index: 1030; display: grid;
+  grid-template-columns: 1fr auto 1fr; align-items: center; padding: 0.4rem 1.5rem calc(0.4rem + env(safe-area-inset-bottom));
+  background: color-mix(in srgb, var(--app-karte) 92%, transparent); backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px); box-shadow: 0 -1px 0 var(--app-linie), 0 -8px 24px rgba(16, 24, 40, 0.06); }
+.app-unten :is(a, button) { display: flex; flex-direction: column; align-items: center; gap: 0.15rem;
+  padding: 0.3rem; border: 0; background: none; color: var(--app-leise); text-decoration: none; font-size: 0.72rem;
+  font-weight: 500; }
+.app-unten :is(a, button) .ic { width: 1.45rem; height: 1.45rem; }
+.app-unten :is(a, button):is(.aktiv, [aria-expanded="true"]) { color: var(--app-akzent); }
+.app-unten > :first-child { grid-column: 1; }
+.app-unten > :last-child { grid-column: 3; }
+.app-unten :has(> .app-unten-zahl) { position: relative; }
+.app-unten-zahl { position: absolute; top: 0; left: calc(50% + 0.3rem); min-width: 1.15rem; height: 1.15rem; padding: 0 0.3rem;
+  border-radius: 999px; background: var(--app-akzent); color: var(--app-auf-akzent, #fff); font-size: 0.68rem;
+  font-weight: 700; line-height: 1.15rem; text-align: center; }
+.app-unten-zahl.app-warnung { background: var(--bs-warning); color: #000; }
+.app-unten .app-fab { grid-column: 2; width: 3.6rem; height: 3.6rem; margin-top: -1.9rem; justify-content: center;
+  border-radius: 50%; color: var(--app-auf-akzent, #fff) !important;
+  background: linear-gradient(135deg, var(--app-akzent-hell), var(--app-akzent-dunkel));
+  box-shadow: 0 8px 20px color-mix(in srgb, var(--app-akzent-dunkel) 40%, transparent), 0 0 0 5px var(--app-grund); }
+.app-unten .app-fab .ic { width: 1.7rem; height: 1.7rem; stroke-width: 2.5; }
+/* Runder Knopf mit Zeile darunter: Plus (leere Zeile) und Speichern (Beschriftung) gleich hoch, nichts springt */
+.app-unten .app-fab-knopf { grid-column: 2; display: flex; flex-direction: column; align-items: center; gap: 0.15rem;
+  padding: 0; border: 0; background: none; color: var(--app-akzent); font-size: 0.72rem; font-weight: 600; }
+.app-fab-knopf .app-fab { display: flex; align-items: center; }
+@media (max-width: 767.98px) {
+  body:has(.app-unten) .seitenfuss { padding-bottom: calc(5.5rem + env(safe-area-inset-bottom)) !important; }
+}
+
+/* --- Knöpfe --- */
+.app-knopf { display: inline-flex; align-items: center; justify-content: center; gap: 0.45rem; padding: 0.6rem 1.15rem;
+  border: 0; border-radius: 999px; color: var(--app-auf-akzent, #fff); font-weight: 600; text-decoration: none; white-space: nowrap;
+  background: linear-gradient(135deg, var(--app-akzent-hell), var(--app-akzent-dunkel));
+  box-shadow: 0 6px 16px color-mix(in srgb, var(--app-akzent-dunkel) 28%, transparent);
+  transition: transform 0.15s, box-shadow 0.15s; }
+.app-knopf:hover { color: var(--app-auf-akzent, #fff); transform: translateY(-1px);
+  box-shadow: 0 10px 22px color-mix(in srgb, var(--app-akzent-dunkel) 34%, transparent); }
+.app-knopf:active { transform: translateY(0); }
+.app-knopf-gross { width: 100%; padding: 0.95rem 1.5rem; font-size: 1.1rem; }
+.app-knopf-leise { display: inline-flex; align-items: center; justify-content: center; gap: 0.45rem; padding: 0.5rem 1rem;
+  border: 0; border-radius: 999px; background: var(--app-feld); color: var(--app-text); font-weight: 500;
+  text-decoration: none; white-space: nowrap; }
+.app-knopf-leise:hover { color: var(--app-text); filter: brightness(0.96); }
+[data-bs-theme="dark"] .app-knopf-leise:hover { filter: brightness(1.15); }
+.app-knopf-leise.aktiv { background: var(--app-akzent); color: var(--app-auf-akzent, #fff); }
+.app-knopf-rund { width: 2.6rem; height: 2.6rem; padding: 0; border-radius: 50%; }
+.app-gefahr { color: var(--bs-danger-text-emphasis); background: transparent; }
+.app-gefahr-voll { display: inline-flex; align-items: center; gap: 0.45rem; padding: 0.6rem 1.15rem; border: 0;
+  border-radius: 999px; background: var(--bs-danger); color: #fff; font-weight: 600; }
+.app-link { color: var(--app-akzent); text-decoration: none; font-weight: 600; font-size: 0.9rem; }
+.app-link:hover { color: var(--app-akzent); text-decoration: underline; }
+
+/* --- Seitenkopf, Abschnitte, Karten --- */
+.app-seitenkopf { margin: 0.75rem 0 1.25rem; }
+.app-seitenkopf h1 { font-size: 1.85rem; font-weight: 700; letter-spacing: -0.03em; margin: 0; }
+.app-seitenkopf p { color: var(--app-leise); margin: 0.15rem 0 0; }
+.app-seitenkopf-zurueck { display: flex; align-items: center; gap: 0.85rem; }
+.app-seitenkopf-zurueck > div { min-width: 0; }
+.app-seitenkopf-zurueck h1 { overflow-wrap: anywhere; }
+.app-zurueck { display: inline-flex; align-items: center; justify-content: center; width: 2.6rem; height: 2.6rem;
+  border-radius: 50%; background: var(--app-karte); box-shadow: var(--app-schatten); color: var(--app-text); flex-shrink: 0; }
+.app-zurueck:hover { color: var(--app-text); }
+.app-abschnitt { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin: 0.5rem 0 0.75rem; }
+.app-titel { display: flex; align-items: center; gap: 0.5rem; font-size: 0.8rem; font-weight: 600; text-transform: uppercase;
+  letter-spacing: 0.07em; color: var(--app-leise); margin: 0 0 0.6rem; }
+.app-anzahl { display: inline-block; min-width: 1.5rem; padding: 0.05rem 0.45rem; border-radius: 999px; text-align: center;
+  background: var(--app-karte); color: var(--app-text); font-size: 0.75rem; letter-spacing: 0; }
+.app-karte { background: var(--app-karte); border-radius: 1.25rem; box-shadow: var(--app-schatten); padding: 1.15rem 1.25rem; }
+.app-karten-titel { display: flex; align-items: center; gap: 0.6rem; font-size: 1rem; font-weight: 600; margin: 0 0 0.75rem; }
+
+.app-blase { display: inline-flex; align-items: center; justify-content: center; width: 2.25rem; height: 2.25rem;
+  border-radius: 0.8rem; flex-shrink: 0; color: var(--app-akzent);
+  background: color-mix(in srgb, var(--app-akzent) 13%, transparent); }
+.app-blase-leise { color: var(--app-leise); background: var(--app-feld); }
+.app-blase-gross { width: 4rem; height: 4rem; border-radius: 1.25rem; }
+.app-blase-gross .ic { width: 1.8rem; height: 1.8rem; }
+
+/* Kleine Plakette */
+.app-chip { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.2rem 0.7rem; border-radius: 999px;
+  background: var(--app-feld); color: var(--app-text); font-size: 0.85rem; font-weight: 500; white-space: nowrap;
+  text-decoration: none; }
+button.app-chip { border: 0; }
+:is(a, button).app-chip:hover { color: var(--app-text); filter: brightness(0.96); }
+[data-bs-theme="dark"] :is(a, button).app-chip:hover { filter: brightness(1.2); }
+
+/* Leise Knöpfe, Plaketten und Zähler: auf dem Grund in Kartenfarbe, in Karten und Blättern in Feldfarbe
+   (sonst verschwinden sie im hellen Schema, Grund und Feld liegen dort fast gleich) */
+:is(.app-knopf-leise, .app-chip) { background: var(--app-karte);
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.06), 0 2px 8px rgba(16, 24, 40, 0.04); }
+:is(.app-karte, .app-gruppe, .modal-content) :is(.app-knopf-leise, .app-chip),
+:is(.app-chip, .app-karte, .app-gruppe, .modal-content) .app-anzahl { background: var(--app-feld); box-shadow: none; }
+.app-knopf-leise.app-gefahr { background: transparent; box-shadow: none; }
+
+/* --- Hauptkarte: die eine Zahl, um die es geht --- */
+.app-held { display: flex; flex-direction: column; gap: 0.6rem; height: 100%; padding: 1.4rem 1.5rem; border-radius: 1.5rem;
+  color: var(--app-auf-akzent, #fff); text-decoration: none; position: relative; overflow: hidden;
+  background: radial-gradient(120% 140% at 100% 0%, rgba(255, 255, 255, 0.18), transparent 55%),
+              linear-gradient(140deg, var(--app-akzent-hell) 0%, var(--app-akzent-mitte) 55%, var(--app-akzent-dunkel) 100%);
+  box-shadow: 0 14px 34px color-mix(in srgb, var(--app-akzent-dunkel) 32%, transparent); }
+.app-held:hover { color: var(--app-auf-akzent, #fff); }
+.app-held::after { content: ""; position: absolute; right: -2rem; bottom: -2.5rem; width: 11rem; height: 11rem;
+  border-radius: 50%; background: rgba(255, 255, 255, 0.07); pointer-events: none; }
+.app-held-kopf { display: flex; justify-content: space-between; gap: 1rem; font-size: 0.9rem; opacity: 0.88; }
+.app-held-wert { font-size: clamp(3rem, 13vw, 4.25rem); font-weight: 700; line-height: 1; letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums; }
+.app-held-wert small { font-size: 1rem; font-weight: 500; letter-spacing: 0; margin-left: 0.4rem; opacity: 0.8; }
+.app-held-strich { opacity: 0.55; margin: 0 0.05em; }
+.app-held-zeile, .app-held-fuss { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; position: relative; z-index: 1; }
+.app-held-fuss { margin-top: auto; padding-top: 0.85rem; border-top: 1px solid rgba(255, 255, 255, 0.2); font-weight: 500; }
+.app-held-chip { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.2rem 0.65rem; border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16); font-size: 0.875rem; font-weight: 500; }
+.app-held-klein { font-size: 0.8rem; opacity: 0.8; }
+/* auf der Hauptkarte weiße Plaketten, auch im Dunkelmodus mit den dunklen Schriftfarben des hellen Schemas */
+.app-held .status { background: rgba(255, 255, 255, 0.95); border-color: transparent; }
+.app-held .status-gut { color: #0a3622; }
+.app-held :is(.status-achtung, .status-bestwert) { color: #664d03; }
+.app-held .status-ernst { color: #8a3210; }
+.app-held .status-kritisch { color: #58151c; }
+.app-held .status-neutral { color: #495057; }
+
+/* --- Kennzahlen --- */
+.app-kacheln { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; height: 100%; }
+.app-kachel { display: flex; flex-direction: column; align-items: flex-start; gap: 0.35rem; padding: 0.9rem 1.05rem; }
+.app-kachel-breit { grid-column: 1 / -1; }
+a.app-kachel { color: var(--app-text); text-decoration: none; }
+a.app-kachel:hover { color: var(--app-text); }
+.app-kachel-titel { font-size: 0.8rem; color: var(--app-leise); font-weight: 500; }
+.app-kachel-wert { font-size: 1.65rem; font-weight: 700; letter-spacing: -0.03em; line-height: 1.1;
+  font-variant-numeric: tabular-nums; }
+.app-kachel-wert small { font-size: 0.8rem; font-weight: 500; color: var(--app-leise); margin-left: 0.25rem; letter-spacing: 0; }
+.app-kachel-ic { color: var(--app-akzent); width: 1.1rem; height: 1.1rem; margin-right: 0.3rem; vertical-align: -0.05em; }
+.app-kachel-fuss { font-size: 0.78rem; color: var(--app-leise); margin-top: auto; }
+
+/* Segmentschalter (Zeitraum u. Ä.) */
+.app-segment { display: inline-flex; padding: 0.2rem; border-radius: 999px; background: var(--app-feld); }
+.app-segment :is(a, button) { padding: 0.3rem 0.8rem; border: 0; border-radius: 999px; background: transparent;
+  color: var(--app-leise); text-decoration: none; font-size: 0.85rem; font-weight: 500; }
+.app-segment :is(a, button):is(.aktiv, .active, [aria-pressed="true"]) { background: var(--app-karte); color: var(--app-text);
+  box-shadow: 0 1px 3px rgba(16, 24, 40, 0.12); }
+
+/* Einstufung: immer mit Text, die Farbe hilft nur beim Überfliegen */
+.status { display: inline-flex; align-items: center; gap: 0.25rem; padding: 0.15em 0.6em; border-radius: 999px;
+  font-size: 0.78rem; font-weight: 600; border: 1px solid; white-space: nowrap; line-height: 1.4; }
+.status .ic { width: 0.95em; height: 0.95em; vertical-align: 0; }
+.status-gut { background: var(--bs-success-bg-subtle); color: var(--bs-success-text-emphasis); border-color: var(--bs-success-border-subtle); }
+.status-achtung { background: var(--bs-warning-bg-subtle); color: var(--bs-warning-text-emphasis); border-color: var(--bs-warning-border-subtle); }
+.status-ernst { background: var(--app-ernst-bg); color: var(--app-ernst-text); border-color: var(--app-ernst-rand); }
+.status-kritisch { background: var(--bs-danger-bg-subtle); color: var(--bs-danger-text-emphasis); border-color: var(--bs-danger-border-subtle); }
+.status-neutral { background: var(--app-feld); color: var(--app-leise); border-color: var(--app-linie); }
+
+/* --- Listen --- */
+/* Einzelne Karten je Eintrag (Tagebuch, Einträge) */
+.app-tag { margin-bottom: 1.25rem; }
+.app-liste { display: flex; flex-direction: column; gap: 0.6rem; }
+.app-eintrag { display: flex; align-items: center; gap: 1rem; padding: 0.95rem 1.1rem; border-radius: 1.1rem;
+  background: var(--app-karte); box-shadow: var(--app-schatten); color: var(--app-text); text-decoration: none;
+  transition: transform 0.15s, box-shadow 0.15s; }
+.app-eintrag:hover { color: var(--app-text); transform: translateY(-1px); }
+.app-eintrag-zeit { font-weight: 600; font-variant-numeric: tabular-nums; color: var(--app-leise); min-width: 2.9rem; }
+.app-eintrag-inhalt { display: flex; flex-direction: column; gap: 0.3rem; flex: 1; min-width: 0; }
+.app-eintrag-titel { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.app-eintrag-notiz { color: var(--app-leise); font-size: 0.875rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.app-pfeil { color: var(--app-leise); opacity: 0.6; }
+
+/* Datum als Kalenderblatt */
+.app-datum { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 3.1rem;
+  flex-shrink: 0; padding: 0.35rem 0; border-radius: 0.85rem; background: var(--app-feld); line-height: 1.1; }
+.app-datum b { font-size: 1.15rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.app-datum span { font-size: 0.68rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--app-leise); }
+
+/* Gruppe: eine Karte, Zeilen durch Linien getrennt (viele gleichartige Einträge, z. B. Geräte) */
+.app-gruppe { background: var(--app-karte); border-radius: 1.25rem; box-shadow: var(--app-schatten); overflow: hidden;
+  margin-bottom: 1.25rem; }
+.app-gruppe-zeile { display: flex; align-items: center; gap: 0.9rem; padding: 0.85rem 1.1rem; color: var(--app-text);
+  text-decoration: none; cursor: pointer; }
+.app-gruppe-zeile + .app-gruppe-zeile { border-top: 1px solid var(--app-linie); }
+.app-gruppe-zeile:hover { color: var(--app-text); background: color-mix(in srgb, var(--app-feld) 60%, transparent); }
+.app-gruppe-zeile:focus-visible { outline: 2px solid var(--app-akzent); outline-offset: -2px; }
+
+/* Hinweiskarte: etwas ist fällig (Messung, Prüfung …); ganze Karte oder Knopf rechts führt hin */
+.app-hinweiskarte { display: flex; align-items: center; gap: 0.9rem; color: var(--app-text); text-decoration: none;
+  box-shadow: var(--app-schatten), inset 4px 0 0 var(--bs-warning); }
+a.app-hinweiskarte:hover { color: var(--app-text); }
+.app-hinweiskarte .app-blase { color: var(--bs-warning-text-emphasis); background: var(--bs-warning-bg-subtle); }
+.app-hinweiskarte-leise { box-shadow: var(--app-schatten), inset 4px 0 0 var(--app-leise); }
+.app-hinweiskarte-leise .app-blase { color: var(--app-leise); background: var(--app-feld); }
+.app-hinweiskarte-text { display: flex; flex-direction: column; gap: 0.1rem; flex: 1; min-width: 0; }
+.app-hinweiskarte-text span { color: var(--app-leise); font-size: 0.9rem; }
+
+/* Leerer Zustand */
+.app-leer { text-align: center; padding: 2.5rem 1.5rem; display: flex; flex-direction: column; align-items: center; gap: 0.75rem; }
+.app-leer h2 { font-size: 1.3rem; font-weight: 700; margin: 0.25rem 0 0; }
+.app-leer p { color: var(--app-leise); max-width: 26rem; margin: 0 0 0.5rem; }
+
+/* Aufklappbare Erklärung */
+.app-info summary { display: flex; align-items: center; gap: 0.5rem; cursor: pointer; font-weight: 600; list-style: none; }
+.app-info summary::-webkit-details-marker { display: none; }
+.app-info summary .ic { color: var(--app-leise); }
+.app-tabelle { --bs-table-bg: transparent; --bs-table-color: var(--app-text); }
+.app-tabelle th { font-weight: 500; color: var(--app-leise); font-size: 0.85rem; }
+
+/* Angaben als zwei Spalten */
+.app-daten { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 0.55rem 1.25rem; margin: 0; }
+.app-daten dt { font-weight: 500; color: var(--app-leise); }
+.app-daten dd { margin: 0; overflow-wrap: anywhere; }
+
+/* --- Formulare --- */
+.app .form-control, .app .form-select { background-color: var(--app-feld); border-color: transparent;
+  border-radius: 0.9rem; padding: 0.7rem 0.95rem; color: var(--app-text); }
+.app .form-select { padding-right: 2.25rem; }
+.app .form-control:focus, .app .form-select:focus { background-color: var(--app-karte);
+  border-color: var(--app-akzent); box-shadow: 0 0 0 0.25rem color-mix(in srgb, var(--app-akzent) 18%, transparent); }
+.app .form-control::placeholder { color: var(--app-leise); opacity: 0.7; }
+.app .form-control.is-invalid, .app .form-select.is-invalid { border-color: var(--bs-danger); }
+.app .form-label, .app legend.form-label { font-weight: 500; font-size: 0.875rem; color: var(--app-leise); }
+.app .form-text { color: var(--app-leise); }
+.app .form-check-input:checked { background-color: var(--app-akzent); border-color: var(--app-akzent); }
+.app .form-check-input:focus { border-color: var(--app-akzent);
+  box-shadow: 0 0 0 0.25rem color-mix(in srgb, var(--app-akzent) 20%, transparent); }
+.app .form-range::-webkit-slider-thumb { background-color: var(--app-akzent); }
+.app .form-range::-moz-range-thumb { background-color: var(--app-akzent); }
+.app .form-range::-webkit-slider-runnable-track { background-color: var(--app-feld); }
+.app .form-range::-moz-range-track { background-color: var(--app-feld); }
+.app .form-range:focus::-webkit-slider-thumb { box-shadow: 0 0 0 1px var(--app-karte), 0 0 0 0.25rem color-mix(in srgb, var(--app-akzent) 25%, transparent); }
+
+/* Schalter größer und in der Akzentfarbe */
+.app-schalter { margin: 0; padding-left: 0; min-height: 0; }
+.app-schalter .form-check-input { width: 3.1rem; height: 1.75rem; margin: 0; float: none; cursor: pointer;
+  background-color: var(--app-feld); border-color: var(--app-linie); }
+.app-schalter-klein .form-check-input { width: 2.5rem; height: 1.4rem; }
+.app-schalter label { cursor: pointer; }
+
+/* Einstellungen als Zeilen mit Wahl rechts */
+.app-optionen { margin-top: 1rem; border-top: 1px solid var(--app-linie); }
+.app-option { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.75rem 0 0;
+  min-height: 3.25rem; }
+.app-option + .app-option { border-top: 1px solid var(--app-linie); margin-top: 0.75rem; }
+.app-option > span, .app-option > label { display: flex; flex-direction: column; font-weight: 500; margin: 0; }
+.app-option small { font-weight: 400; font-size: 0.78rem; color: var(--app-leise); }
+.app-option .btn-group:has(.btn-check) { width: auto; border-radius: 999px; flex-wrap: nowrap; }
+.app-option .btn-group:has(.btn-check) > .btn { border-radius: 999px !important; padding: 0.3rem 0.9rem; font-size: 0.875rem; }
+
+.app-feldfehler { color: var(--bs-danger-text-emphasis); font-size: 0.85rem; margin-top: 0.5rem; }
+.app-hinweis { padding: 0.8rem 1rem; border-radius: 1rem; margin-bottom: 1rem; font-weight: 500; }
+.app-hinweis-fehler { background: var(--bs-danger-bg-subtle); color: var(--bs-danger-text-emphasis); }
+.app-hinweis-info { background: color-mix(in srgb, var(--app-akzent) 10%, transparent); color: var(--app-text); }
+
+/* Speichern: am Handy der runde Knopf unten (app/_fab_speichern.html), am Desktop am Ende des Formulars */
+.app-speichern { display: none; }
+/* Nebenaktionen unter dem Formular (Abbrechen, Löschen …) */
+.app-neben { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem; margin: 1.25rem 0 1.5rem; }
+@media (min-width: 768px) {
+  .app-speichern { display: flex; justify-content: flex-end; margin: 1.25rem 0 0.5rem; }
+  .app-neben { justify-content: flex-end; margin-top: 0.25rem; }
+  .app-speichern .app-knopf-gross { width: auto; min-width: 14rem; }
+  /* Speichern und Nebenaktionen in einer Zeile, Speichern rechts */
+  .app-formfuss { display: flex; flex-direction: row-reverse; align-items: center; gap: 0.5rem; margin: 1.25rem 0 1.5rem; }
+  .app-formfuss > * { margin: 0; }
+}
+
+/* --- Blatt: Modal am Handy von unten, sonst in der Mitte --- */
+.app-blatt .modal-content { background: var(--app-karte); color: var(--app-text); border: 0; border-radius: 1.5rem;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3); }
+.app-blatt .modal-header, .app-blatt .modal-footer { border-color: var(--app-linie); }
+.app-blatt .modal-header { padding: 1rem 1.25rem; }
+.app-blatt .modal-title { font-weight: 700; letter-spacing: -0.02em; }
+@media (max-width: 575.98px) {
+  .app-blatt .modal-dialog { position: absolute; left: 0; right: 0; bottom: 0; margin: 0; max-width: none;
+    height: auto !important; max-height: 92vh; min-height: 0; }
+  .app-blatt.fade .modal-dialog { transform: translateY(100%); transition: transform 0.25s ease-out; }
+  .app-blatt.show .modal-dialog { transform: none; }
+  .app-blatt .modal-content { max-height: 92vh; border-radius: 1.5rem 1.5rem 0 0;
+    padding-bottom: env(safe-area-inset-bottom); }
+  .app-blatt .modal-header { position: relative; padding-top: 1.4rem; }
+  .app-blatt .modal-header::before { content: ""; position: absolute; top: 0.55rem; left: 50%; width: 2.5rem; height: 0.3rem;
+    margin-left: -1.25rem; border-radius: 999px; background: var(--app-linie); }
+}
+
+@media (max-width: 575.98px) {
+  .app-karte { padding: 1rem; }
+}
