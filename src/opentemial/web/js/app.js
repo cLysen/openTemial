@@ -117,6 +117,9 @@ function verbindung(g) {
   return { art: "offline", text: "Nicht erreichbar" };
 }
 
+// Kein Kontakt mehr, auch kein Standby-Polling: Gerätestatus und Phase stammen vom letzten Kontakt.
+const offline = (g) => verbindung(g).art === "offline";
+
 function restzeit(g) {
   const b = g.bruehstatus;
   if (!b || typeof b.remainingTotalTime !== "number") return null;
@@ -155,7 +158,7 @@ function fabKnopf(aktion, icon, text, hinweis = false) {
 function fabNachZustand(g) {
   // Der runde Knopf unten folgt dem Gerät: Brühen, Pause, Fortsetzen, Nächster Aufguss oder Fertig.
   // Abbrechen ist nie der Hauptknopf, es steht mit Rückfrage in der Übersicht.
-  if (g) {
+  if (g && !offline(g)) {
     if (["vorspuelen", "aufheizen", "ziehen"].includes(g.phase)) return fabKnopf("pause", "pause", "Pause");
     if (g.phase === "pausiert" && g.geraeteHindernisse.length) return fabKnopf("hinweis-pausiert", "triangle-alert", "Pausiert", true);
     if (g.phase === "pausiert") return fabKnopf("fortsetzen", "play", "Fortsetzen");
@@ -218,7 +221,16 @@ function heroHtml(g) {
       <p class="ot-hero-text">${z.laden ? "" : "Noch hat sich kein Temial gemeldet. Das Gerät muss per Setup auf diesen Server zeigen, im Standby meldet es sich etwa alle 40 Sekunden."}</p></section>`;
   }
   const v = verbindung(g);
-  const unter = `<span class="ot-hero-unter"><span class="ot-punkt ${v.art}"></span>${v.text} · <span data-seit="${g.letzterKontakt || ""}">${seit(g.letzterKontakt)}</span></span>`;
+  const kontakt = `<span data-seit="${g.letzterKontakt || ""}">${seit(g.letzterKontakt)}</span>`;
+  if (v.art === "offline") {
+    // Vorrang vor allem anderen: Eine alte Phase würde sonst einen Countdown auf einem abgeschalteten Gerät zeigen.
+    return `<section class="ot-hero mit-ring">${landschaft()}<h1>Nicht erreichbar</h1>
+      <span class="ot-hero-unter"><span class="ot-punkt offline"></span><span>Letzte Meldung ${kontakt}</span></span>
+      <p class="ot-hero-text">Ist der Temial eingeschaltet und im WLAN? Im Standby meldet er sich etwa alle 40 Sekunden.</p>
+      <div class="ot-ring offline"><svg viewBox="0 0 120 120" aria-hidden="true"><circle class="spur" cx="60" cy="60" r="52"/></svg>
+      <div class="ot-ring-mitte">${ic("wifi-off", "ot-gross-ic")}<div class="ot-ring-klein">keine Verbindung</div></div></div></section>`;
+  }
+  const unter = `<span class="ot-hero-unter"><span class="ot-punkt ${v.art}"></span><span>${v.text} · ${kontakt}</span></span>`;
   const phase = g.phase ? PHASEN[g.phase] : null;
   let titel, mitte = null, ringWert = 1, klasse = "", text = "";
 
@@ -285,7 +297,13 @@ const abbruchKnopf = (g) => (g.ziehenBegonnen
   : `<button type="button" class="ot-rund leise" data-aktion="abbrechen"><span>${ic("x")}</span>Abbrechen</button>`);
 
 function aktionenHtml(g) {
-  if (!g || g.wartung) return "";
+  if (!g) return "";
+  const leerlauf = `<div class="ot-aktionen">
+      <a class="ot-rund" href="#/bruehen"><span>${ic("coffee")}</span>Tee zubereiten</a>
+      <a class="ot-rund leise" href="#/presets"><span>${ic("bookmark")}</span>Presets</a></div>`;
+  // Offline würden Pause, Abbrechen und Aufguss-Knöpfe nur verfallen
+  if (offline(g)) return leerlauf;
+  if (g.wartung) return "";
   const p = g.phase;
   if (["vorspuelen", "aufheizen", "ziehen"].includes(p)) {
     return `<div class="ot-aktionen">
@@ -305,11 +323,7 @@ function aktionenHtml(g) {
       <button type="button" class="ot-rund d-none d-md-flex" data-aktion="fortsetzen"><span>${ic("play")}</span>Fortsetzen</button>
       ${abbruchKnopf(g)}</div>`;
   }
-  if (!g.phase || g.phase === "fertig") {
-    return `<div class="ot-aktionen">
-      <a class="ot-rund" href="#/bruehen"><span>${ic("coffee")}</span>Tee zubereiten</a>
-      <a class="ot-rund leise" href="#/presets"><span>${ic("bookmark")}</span>Presets</a></div>`;
-  }
+  if (!g.phase || g.phase === "fertig") return leerlauf;
   return "";
 }
 
@@ -318,6 +332,10 @@ const LAUFEND = ["bereit", "vorspuelen", "aufheizen", "ziehen", "pausiert"];
 
 function satzHtml(g) {
   if (!g) return "";
+  if (offline(g)) {
+    // Hindernisse und Empfehlungen stammen vom letzten Kontakt und können längst überholt sein
+    return `<div class="ot-satz"><span>Ein Tee startet erst, wenn sich das Gerät wieder meldet. Sonst verfällt der Befehl nach 2 Minuten.</span></div>`;
+  }
   const karten = !LAUFEND.includes(g.phase) && g.geraeteHindernisse.length
     ? `<div class="app-liste mb-4">${g.geraeteHindernisse.map((h) => `<div class="app-karte app-hinweiskarte">
         <span class="app-blase">${ic("triangle-alert")}</span><div class="app-hinweiskarte-text"><b>${esc(h)}</b>
@@ -328,7 +346,7 @@ function satzHtml(g) {
       <span>${e.art === "filter" ? "Den Wasserfilter im Frischwassertank tauschen."
         : "Am Gerät im Menü „Wartung“ starten und den Anweisungen auf dem Display folgen."}</span></div></div>`).join("");
   const wartung = empfehlungen && !g.wartung ? `<div class="app-liste mb-4">${empfehlungen}</div>` : "";
-  const standby = g.bereit && !g.verbunden && !g.phase
+  const standby = g.bereit && verbindung(g).art === "standby" && !g.phase
     ? `<div class="ot-satz"><span>Im Standby startet ein Tee beim nächsten Kontakt, meist innerhalb einer Minute.</span></div>` : "";
   return karten + wartung + standby;
 }
@@ -336,23 +354,29 @@ function satzHtml(g) {
 function bannerHtml(g, r) {
   // Betrifft ein Problem den laufenden Vorgang (das Gerät hält an), steht es oben: in der Übersicht als erste Zeile im
   // weißen Hauptbereich, sonst unter der Kopfzeile. „Tee zubereiten“ hat eine eigene Liste.
-  if (!g || ["bruehen", "uebersicht"].includes(r.seite) || !g.geraeteHindernisse.length || !LAUFEND.includes(g.phase)) return "";
+  if (!g || ["bruehen", "uebersicht"].includes(r.seite) || offline(g) || !g.geraeteHindernisse.length
+    || !LAUFEND.includes(g.phase)) return "";
   const pausiert = g.phase === "pausiert";
   return `<div class="app-karte app-hinweiskarte ot-banner mb-3"><span class="app-blase">${ic("triangle-alert")}</span>
     <div class="app-hinweiskarte-text"><b>${esc(g.geraeteHindernisse.join(" · "))}</b>
     <span>${pausiert ? "Das Gerät hat deshalb pausiert und macht danach von selbst weiter." : "Das Gerät hält gleich an. Bitte am Gerät beheben."}</span></div></div>`;
 }
 
+function plakette(g, gut, text) {
+  // Offline ist der Wert nur der letzte bekannte Stand: dann neutral statt grün oder gelb
+  const art = offline(g) ? "status-neutral" : gut ? "status-gut" : "status-achtung";
+  return `<span class="status ${art}">${esc(text)}</span>`;
+}
+
 function wartungsKacheln(g) {
   const s = g.geraetestatus;
-  const plakette = (gut, text) => `<span class="status ${gut ? "status-gut" : "status-achtung"}">${esc(text)}</span>`;
   const stufe = (art) => (g.empfehlungen || []).find((e) => e.art === art)?.stufe || 0;
   const entkalkt = z.wartung.letzte.entkalken;
-  const entkalken = stufe("entkalken") ? plakette(false, stufe("entkalken") === 2 ? "Erforderlich" : "Empfohlen")
+  const entkalken = stufe("entkalken") ? plakette(g, false, stufe("entkalken") === 2 ? "Erforderlich" : "Empfohlen")
     : entkalkt ? `<span class="app-kachel-wert ot-kachel-klein" data-seit="${entkalkt}">${seit(entkalkt)}</span>`
       : `<span class="app-leise">noch nicht erfasst</span>`;
   const filter = !s.filterUsed ? `<span class="app-leise">kein Filter</span>`
-    : plakette(!stufe("filter"), stufe("filter") ? "Wechseln" : "In Ordnung");
+    : plakette(g, !stufe("filter"), stufe("filter") ? "Wechseln" : "In Ordnung");
   return `<a class="app-karte app-kachel" href="#/verlauf"><span class="app-kachel-titel">${ic("droplets", "app-kachel-ic")}Entkalkt</span>${entkalken}</a>
     <div class="app-karte app-kachel"><span class="app-kachel-titel">${ic("glass-water", "app-kachel-ic")}Wasserfilter</span>${filter}
       ${s.waterHardness ? `<span class="app-kachel-fuss">Wasserhärte ${esc(s.waterHardness)}</span>` : ""}</div>`;
@@ -361,15 +385,22 @@ function wartungsKacheln(g) {
 function kachelnHtml(g) {
   if (!g || !g.geraetestatus) return "";
   const s = g.geraetestatus;
-  const plakette = (gut, text) => `<span class="status ${gut ? "status-gut" : "status-achtung"}">${esc(text)}</span>`;
-  const abwasser = !s.wasteWaterTankPresent ? plakette(false, "Fehlt") : s.wasteWaterTankFull ? plakette(false, "Voll") : plakette(true, "In Ordnung");
+  const aus = offline(g);
+  const pl = (gut, text) => plakette(g, gut, text);
+  const abwasser = !s.wasteWaterTankPresent ? pl(false, "Fehlt") : s.wasteWaterTankFull ? pl(false, "Voll") : pl(true, "In Ordnung");
   const v = g.letzterVorgang;
-  return `<h2 class="app-titel">Gerät</h2><div class="app-kacheln mb-4">
-    <div class="app-karte app-kachel"><span class="app-kachel-titel">${ic("droplet", "app-kachel-ic")}Wassertank</span>
-      ${plakette(s.enoughFreshWater, s.enoughFreshWater ? "Genug Wasser" : "Nachfüllen")}</div>
-    <div class="app-karte app-kachel"><span class="app-kachel-titel">${ic("trash", "app-kachel-ic")}Abwassertank</span>${abwasser}</div>
-    <div class="app-karte app-kachel"><span class="app-kachel-titel">${ic("wifi", "app-kachel-ic")}WLAN</span>
-      <span class="app-kachel-wert">${esc(s.wiFiSignalStrength ?? "–")}<small>%</small></span></div>
+  // Tanks und WLAN gelten nur für jetzt: offline gedämpft und als alter Stand gekennzeichnet
+  const alt = aus ? " ot-alt-kachel" : "";
+  const titel = aus ? `Gerät <span class="ot-titel-zusatz">· Stand <span data-seit="${g.letzterKontakt || ""}">${seit(g.letzterKontakt)}</span></span>` : "Gerät";
+  const wlan = aus
+    ? `<span class="app-kachel-titel">${ic("wifi-off", "app-kachel-ic")}WLAN</span><span class="app-kachel-wert ot-kachel-klein">Offline</span>`
+    : `<span class="app-kachel-titel">${ic("wifi", "app-kachel-ic")}WLAN</span>
+      <span class="app-kachel-wert">${esc(s.wiFiSignalStrength ?? "–")}<small>%</small></span>`;
+  return `<h2 class="app-titel">${titel}</h2><div class="app-kacheln mb-4">
+    <div class="app-karte app-kachel${alt}"><span class="app-kachel-titel">${ic("droplet", "app-kachel-ic")}Wassertank</span>
+      ${pl(s.enoughFreshWater, s.enoughFreshWater ? "Genug Wasser" : "Nachfüllen")}</div>
+    <div class="app-karte app-kachel${alt}"><span class="app-kachel-titel">${ic("trash", "app-kachel-ic")}Abwassertank</span>${abwasser}</div>
+    <div class="app-karte app-kachel">${wlan}</div>
     <div class="app-karte app-kachel"><span class="app-kachel-titel">${ic("glass-water", "app-kachel-ic")}Zuletzt</span>
       ${v ? `<span class="app-kachel-wert">${esc(v.volume)}<small>ml · ${esc(v.temperature)} °C</small></span>
         <span class="app-kachel-fuss" data-seit="${v.zeit}">${seit(v.zeit)}</span>` : `<span class="app-leise">noch nichts</span>`}</div>
@@ -504,6 +535,13 @@ function formularHtml() {
 
 function hinweiseHtml(g) {
   if (!g) return `<div class="app-hinweis app-hinweis-info">${ic("info")} Noch kein Gerät verbunden.</div>`;
+  if (offline(g)) {
+    // Die übrigen Hindernisse stammen vom letzten Kontakt, deshalb nur dieser eine Hinweis
+    return `<div class="app-liste mb-3"><div class="app-karte app-hinweiskarte py-2"><span class="app-blase">${ic("wifi-off")}</span>
+      <div class="app-hinweiskarte-text"><b>Gerät nicht erreichbar</b><span>Letzte Meldung
+      <span data-seit="${g.letzterKontakt || ""}">${seit(g.letzterKontakt)}</span>. Der Tee startet nur, wenn es sich
+      innerhalb von 2 Minuten meldet.</span></div></div></div>`;
+  }
   if (!g.hindernisse.length) return "";
   return `<div class="app-liste mb-3">${g.hindernisse.map((h) => `<div class="app-karte app-hinweiskarte py-2"><span class="app-blase">${ic("triangle-alert")}</span><div class="app-hinweiskarte-text"><b>${esc(h)}</b></div></div>`).join("")}</div>`;
 }
@@ -525,7 +563,7 @@ function bruehenSeite(r) {
     <div class="row justify-content-center"><div class="col-lg-8">
       <div class="ot-titel"><h1>Tee zubereiten</h1><p>${herkunft}</p></div>
       <div class="ot-auswahl"><a class="app-chip" href="#/bruehen" aria-pressed="${!r.id}">${ic("sliders-horizontal")}Eigene</a>${chips}</div>
-      ${hinweiseHtml(geraet())}
+      <div data-hinweise>${hinweiseHtml(geraet())}</div>
       <div data-formular>${formularHtml()}</div>
       <div class="app-speichern"><button type="button" class="app-knopf app-knopf-gross" data-aktion="starten">${ic("play")} Brühen starten</button></div>
       <div class="app-neben"><button type="button" class="app-knopf-leise" data-aktion="planen">${ic("alarm-clock")} Später starten</button>
@@ -1045,6 +1083,8 @@ function zeichnen() {
     $('.ot-auswahl [aria-pressed="true"]')?.scrollIntoView({ block: "nearest", inline: "center" });
   } else if (r.seite === "uebersicht") {
     uebersichtAktualisieren();
+  } else if (r.seite === "bruehen") {
+    setzen($("[data-hinweise]"), hinweiseHtml(geraet()));
   }
   $("[data-sse-status]").textContent = z.sse ? "" : "Live-Verbindung getrennt …";
 }
@@ -1054,8 +1094,17 @@ function neuZeichnen() {
   zeichnen();
 }
 
+let letzteVerbindung = null;
+
 function ticken() {
   const g = geraet();
+  // Standby → nicht erreichbar ergibt sich nur aus der Zeit, ohne Ereignis vom Server
+  const art = g ? verbindung(g).art : null;
+  if (art !== letzteVerbindung) {
+    const erstes = letzteVerbindung === null;
+    letzteVerbindung = art;
+    if (!erstes) zeichnen();
+  }
   document.querySelectorAll("[data-seit]").forEach((el) => { el.textContent = seit(Number(el.dataset.seit)); });
   if (g && route().seite === "uebersicht") {
     const rest = restzeit(g);
@@ -1102,6 +1151,7 @@ async function starten() {
   const g = geraet();
   if (!g) return meldung("Noch kein Gerät verbunden.", "fehler");
   if (z.sendet) return;
+  const warAus = offline(g);
   z.sendet = true;
   navigation(route());
   const werte = formWerte();
@@ -1110,7 +1160,9 @@ async function starten() {
   z.sendet = false;
   if (r.status === 202) {
     try { localStorage.setItem("letzte-werte", JSON.stringify(werte)); } catch { /* ohne Speicher geht es auch */ }
-    meldung(r.daten.status === "wartet" ? "Gerät ist im Standby. Der Tee startet beim nächsten Kontakt." : "Tee wird zubereitet.");
+    meldung(r.daten.status !== "wartet" ? "Tee wird zubereitet."
+      : warAus ? "Gerät nicht erreichbar. Der Tee startet, wenn es sich innerhalb von 2 Minuten meldet."
+        : "Gerät ist im Standby. Der Tee startet beim nächsten Kontakt.");
     z.form = null;
     location.hash = "#/";
     return;

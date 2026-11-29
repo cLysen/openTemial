@@ -52,6 +52,7 @@ html[data-bs-theme="dark"]:has(.app-opentemial) { --ot-himmel: linear-gradient(1
 .ot-punkt { display: inline-block; width: 0.55rem; height: 0.55rem; border-radius: 50%; background: var(--app-leise); }
 .ot-punkt.online { background: var(--app-akzent-mitte); box-shadow: 0 0 0 3px color-mix(in srgb, var(--app-akzent-mitte) 25%, transparent); }
 .ot-punkt.standby { background: #d9a520; }
+.ot-punkt.offline { background: #c4452f; }
 
 /* Ring: Fortschritt und Restzeit, nur während eines Vorgangs */
 .ot-ring { position: relative; width: min(14.5rem, 64vw); aspect-ratio: 1; margin: 1rem auto 0.6rem; }
@@ -69,6 +70,10 @@ html[data-bs-theme="dark"]:has(.app-opentemial) { --ot-himmel: linear-gradient(1
   font-variant-numeric: tabular-nums; }
 .ot-ring-klein { font-size: 0.85rem; color: var(--app-leise); }
 .ot-ring.pausiert .lauf { opacity: 0.45; }
+.ot-ring.offline .ot-ring-mitte .ic { color: var(--app-leise); }
+/* Offline: Tanks und WLAN sind nur der letzte bekannte Stand */
+.ot-alt-kachel { opacity: 0.6; }
+.ot-titel-zusatz { font-weight: 400; text-transform: none; letter-spacing: 0; color: var(--app-leise); }
 .ot-schritte { display: flex; gap: 0.35rem; justify-content: center; flex-wrap: wrap; font-size: 0.78rem; }
 .ot-schritt { padding: 0.15rem 0.6rem; border-radius: 999px; color: var(--app-leise);
   background: color-mix(in srgb, var(--app-karte) 75%, transparent); }

@@ -2,7 +2,7 @@
 // startet. Die API (/api/…) und die Live-Updates gehen nie über den Cache: Gerätestatus muss frisch sein.
 // Browser nutzen Service Worker nur über HTTPS (oder localhost).
 
-const CACHE = "opentemial-2";
+const CACHE = "opentemial-3";
 const HUELLE = [
   "/", "/static/css/app.css", "/static/css/opentemial.css", "/static/js/app.js", "/static/js/farbschema.js",
   "/static/icon.svg", "/static/vendor/bootstrap-5.3.8/bootstrap.min.css",
