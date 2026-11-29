@@ -18,6 +18,9 @@ gebaut ist, steht in [entscheidungen.md](entscheidungen.md), und was am Gerät b
 
 ## Ausbau
 
+- [ ] Update-Prozess dokumentieren: Docker Compose (`git pull`, neu bauen, Daten bleiben im Datenordner), Setup-Werkzeug
+      (`uv tool upgrade`), Web-App nach dem Update neu laden (Service Worker), Umgang mit geänderten Datendateien
+      (`zustand.json`, `presets.json`, `geplant.json`, `einstellungen.json`, Verlauf) und wie man den laufenden Stand prüft.
 - [ ] Idee: Einrichtungs-Assistent in der Web-App (QR per Handyfoto, WLAN-Auswahl), bei dem ein Server mit WLAN das
       Setup selbst ausführt. Nur als optionaler Zusatz, weil er das WLAN des Hosts steuern müsste (siehe
       [entscheidungen.md](entscheidungen.md)).

@@ -295,6 +295,15 @@ async def test_pwa_dateien(api_client):
     assert 'rel="manifest"' in html and "apple-touch-icon" in html
 
 
+async def test_cache_regeln(api_client):
+    # Eigene Dateien immer nachfragen, sonst sieht die App nach einem Update alte Stände
+    for pfad in ("/", "/static/js/app.js", "/static/css/opentemial.css"):
+        assert (await api_client.get(pfad)).headers["Cache-Control"] == "no-cache", pfad
+    r = await api_client.get("/static/vendor/lucide-1.53.0/sprite.svg")
+    assert "immutable" in r.headers["Cache-Control"]
+    assert "Cache-Control" not in (await api_client.get("/api/presets")).headers
+
+
 async def test_naechster_aufguss_zieht_laenger(api_client, verbinden, registry):
     fake = await _bereit(verbinden, registry)
     await api_client.post(f"/api/geraete/{SERIE}/bruehen",

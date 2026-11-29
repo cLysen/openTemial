@@ -326,6 +326,16 @@ async def service_worker(request: web.Request) -> web.StreamResponse:
                             headers={"Content-Type": "text/javascript; charset=utf-8", "Cache-Control": "no-cache"})
 
 
+async def _cache_regeln(request: web.Request, antwort: web.StreamResponse) -> None:
+    # Ohne Cache-Control raten Browser eine Haltbarkeit aus Last-Modified und liefern nach einem Update alte Dateien.
+    # Eigene Dateien deshalb immer nachfragen (ETag, meist 304), die versionierten Fremddateien dürfen ewig bleiben.
+    pfad = request.path
+    if pfad.startswith("/static/vendor/"):
+        antwort.headers.setdefault("Cache-Control", "public, max-age=31536000, immutable")
+    elif pfad == "/" or pfad.startswith("/static/"):
+        antwort.headers.setdefault("Cache-Control", "no-cache")
+
+
 def _web_ordner():
     return resources.files("opentemial") / "web"
 
@@ -337,6 +347,7 @@ def app(registry: Registry, presets: PresetSpeicher, einstellungen: Einstellunge
     a[PRESETS] = presets
     a[EINSTELLUNGEN] = einstellungen
     a[PLANER] = planer or Planer(None, registry)
+    a.on_response_prepare.append(_cache_regeln)
     r = a.router
     r.add_get("/api/geraete", geraete)
     r.add_get("/api/geraete/{serie}", geraet)
