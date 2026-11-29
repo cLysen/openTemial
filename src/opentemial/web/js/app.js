@@ -1,6 +1,6 @@
 // Web-App von openTemial: Status live (SSE), Tee zubereiten, Pause/Abbruch, Presets.
 // Ohne Framework und ohne Build-Schritt. Seiten über den Hash: #/, #/bruehen[/<preset>], #/presets[/<id>|/neu],
-// #/verlauf, #/einstellungen.
+// #/geplant[/<id>|/neu/<id>] (geplanter Tee bearbeiten bzw. erneut einplanen), #/verlauf, #/einstellungen.
 
 const SPRITE = "/static/vendor/lucide-1.53.0/sprite.svg";
 const $ = (sel, wo = document) => wo.querySelector(sel);
@@ -36,6 +36,8 @@ const z = {
   sendet: false,
   verlauf: { eintraege: [], mehr: false, statistik: null, geladen: false, laedt: false, fehler: null },
   wartung: { letzte: {}, eintraege: [] },   // aus /api/wartung
+  geplant: [],            // geplante Tees aus /api/geplant, offene zuerst
+  planZeit: null,         // { datum: "JJJJ-MM-TT", uhrzeit: "HH:MM" } beim Einplanen
 };
 
 // --- Hilfen ---------------------------------------------------------------------------------------------------------
@@ -60,11 +62,11 @@ async function api(methode, pfad, daten) {
 
 function meldung(text, art = "info") {
   const el = document.createElement("div");
-  el.className = `toast ${art === "fehler" ? "fehler" : ""}`;
+  el.className = `toast ${["fehler", "warnung"].includes(art) ? art : ""}`;
   el.setAttribute("role", art === "fehler" ? "alert" : "status");
-  el.innerHTML = `<div class="toast-body">${ic(art === "fehler" ? "triangle-alert" : "circle-check")}<span>${esc(text)}</span></div>`;
+  el.innerHTML = `<div class="toast-body">${ic(art === "info" ? "circle-check" : "triangle-alert")}<span>${esc(text)}</span></div>`;
   $("[data-meldungen]").append(el);
-  const t = bootstrap.Toast.getOrCreateInstance(el, { delay: art === "fehler" ? 7000 : 4000 });
+  const t = bootstrap.Toast.getOrCreateInstance(el, { delay: art === "info" ? 4000 : 8000 });
   el.addEventListener("hidden.bs.toast", () => el.remove());
   t.show();
 }
@@ -178,6 +180,7 @@ function navigation(r) {
   const fab = {
     bruehen: `<button type="button" class="app-fab-knopf" data-aktion="starten" ${z.sendet ? "disabled" : ""}><span class="app-fab">${ic("check")}</span>Starten</button>`,
     presets: r.id ? `<button type="button" class="app-fab-knopf" data-aktion="preset-speichern"><span class="app-fab">${ic("check")}</span>Speichern</button>` : null,
+    geplant: r.id ? `<button type="button" class="app-fab-knopf" data-aktion="plan-speichern" ${z.sendet ? "disabled" : ""}><span class="app-fab">${ic("check")}</span>Speichern</button>` : null,
   }[r.seite] || fabNachZustand(geraet());
   // Links unten wechselt zwischen Übersicht und Verlauf: angezeigt wird, was gerade nicht offen ist.
   const links = r.seite === "uebersicht" ? `<a href="#/verlauf">${ic("history")}Verlauf</a>`
@@ -386,7 +389,8 @@ function uebersicht() {
   const g = geraet();
   return `<div data-teil="hero">${heroHtml(g)}</div><div data-teil="aktionen">${aktionenHtml(g)}</div>
     <div data-teil="satz">${satzHtml(g)}</div>
-    <div class="row g-4"><div class="col-lg-7">${presetKarten()}</div><div class="col-lg-5" data-teil="kacheln">${kachelnHtml(g)}</div></div>`;
+    <div class="row g-4"><div class="col-lg-7"><div data-teil="geplant">${geplantHtml()}</div>${presetKarten()}</div>
+      <div class="col-lg-5" data-teil="kacheln">${kachelnHtml(g)}</div></div>`;
 }
 
 function uebersichtAktualisieren() {
@@ -395,6 +399,7 @@ function uebersichtAktualisieren() {
   setzen($('[data-teil="aktionen"]'), aktionenHtml(g));
   setzen($('[data-teil="satz"]'), satzHtml(g));
   setzen($('[data-teil="kacheln"]'), kachelnHtml(g));
+  setzen($('[data-teil="geplant"]'), geplantHtml());
 }
 
 // --- Tee zubereiten und Preset bearbeiten: Bild, Titel, Zeilen mit Werten -----------------------------------------
@@ -523,7 +528,8 @@ function bruehenSeite(r) {
       ${hinweiseHtml(geraet())}
       <div data-formular>${formularHtml()}</div>
       <div class="app-speichern"><button type="button" class="app-knopf app-knopf-gross" data-aktion="starten">${ic("play")} Brühen starten</button></div>
-      <div class="app-neben"><button type="button" class="app-knopf-leise" data-aktion="als-preset">${ic("bookmark")} Als Preset speichern</button></div>
+      <div class="app-neben"><button type="button" class="app-knopf-leise" data-aktion="planen">${ic("alarm-clock")} Später starten</button>
+        <button type="button" class="app-knopf-leise" data-aktion="als-preset">${ic("bookmark")} Als Preset speichern</button></div>
     </div></div>`;
 }
 
@@ -757,6 +763,263 @@ async function eintragLoeschen(id) {
   await verlaufLaden();
 }
 
+// --- Geplanter Tee --------------------------------------------------------------------------------------------------
+// Die Pläne liegen auf dem Server (/api/geplant), der zur Zeit einen normalen Brühauftrag sendet. Ist das Gerät dann nicht
+// bereit, startet nichts und der Plan zeigt den Grund. Beim Einplanen warnt die App schon, was jetzt dagegen spricht.
+
+const PLAN_OFFEN = ["geplant", "sendet"];
+const zweistellig = (n) => String(n).padStart(2, "0");
+const datumWert = (d) => `${d.getFullYear()}-${zweistellig(d.getMonth() + 1)}-${zweistellig(d.getDate())}`;
+const uhrzeitWert = (d) => `${zweistellig(d.getHours())}:${zweistellig(d.getMinutes())}`;
+const uhr = (epoch) => uhrzeitWert(new Date(epoch * 1000));
+
+function tagIn(tage) {
+  const d = new Date();
+  d.setDate(d.getDate() + tage);
+  return datumWert(d);
+}
+
+function planEpoch(pz) {
+  if (!pz || !pz.datum || !pz.uhrzeit) return null;
+  const t = new Date(`${pz.datum}T${pz.uhrzeit}`).getTime();
+  return Number.isNaN(t) ? null : Math.round(t / 1000);
+}
+
+function naechsteZeit(uhrzeit) {
+  // Heute, wenn die Uhrzeit noch mindestens zwei Minuten entfernt ist, sonst morgen
+  const [h, m] = uhrzeit.split(":").map(Number);
+  const d = new Date();
+  d.setHours(h, m, 0, 0);
+  if (d.getTime() < Date.now() + 120000) d.setDate(d.getDate() + 1);
+  return { datum: datumWert(d), uhrzeit };
+}
+
+function gespeicherteUhrzeit() {
+  try { return localStorage.getItem("plan-uhrzeit") || "07:00"; } catch { return "07:00"; }
+}
+
+function tagWort(epoch) {
+  const d = new Date(epoch * 1000);
+  const heute = new Date(); heute.setHours(0, 0, 0, 0);
+  const tag = new Date(d); tag.setHours(0, 0, 0, 0);
+  const diff = Math.round((tag - heute) / 86400000);
+  if (diff === 0) return "heute";
+  if (diff === 1) return "morgen";
+  if (diff === -1) return "gestern";
+  return d.toLocaleDateString("de-DE", { weekday: "short", day: "numeric", month: "short" });
+}
+
+const grossAnfang = (t) => t.charAt(0).toUpperCase() + t.slice(1);
+const zeitText = (epoch) => `${grossAnfang(tagWort(epoch))}, ${uhr(epoch)}`;
+
+function planWarnungen(g, zeit, ausser = null) {
+  // Wie der Server (planer.py): Gerätezustand jetzt, erforderliche Wartung, lange kein Kontakt, Pläne kurz davor/danach
+  if (!g) return ["Noch kein Gerät verbunden"];
+  const w = [...g.geraeteHindernisse];
+  for (const e of g.empfehlungen || []) if (e.stufe === 2) w.push(`${EMPFEHLUNGEN[e.art] || e.art} erforderlich`);
+  if (!g.verbunden && g.letzterKontakt && Date.now() / 1000 - g.letzterKontakt > 300) w.push(`Gerät hat sich zuletzt ${seit(g.letzterKontakt)} gemeldet`);
+  if (zeit) {
+    for (const p of z.geplant) {
+      if (p.id !== ausser && p.serie === g.serie && PLAN_OFFEN.includes(p.status) && Math.abs(p.zeit - zeit) < 1200) {
+        w.push(`Um ${uhr(p.zeit)} ist schon „${p.parameter.name}“ geplant`);
+      }
+    }
+  }
+  return w;
+}
+
+function planHinweiseHtml(warnungen) {
+  const karten = warnungen.map((h) => `<div class="app-karte app-hinweiskarte py-2"><span class="app-blase">${ic("triangle-alert")}</span>
+      <div class="app-hinweiskarte-text"><b>${esc(h)}</b></div></div>`).join("");
+  return `${karten ? `<p class="app-leise small mb-2">Stand jetzt, bitte bis zum Start beheben:</p><div class="app-liste mb-3">${karten}</div>` : ""}
+    <p class="app-leise small">${ic("info")} Vorher den Tee in die Brühkammer geben, den Deckel schließen und genug Wasser einfüllen.</p>`;
+}
+
+function planZeitHinweis() {
+  const e = planEpoch(z.planZeit);
+  if (!e) return "Bitte Datum und Uhrzeit wählen.";
+  if (e < Date.now() / 1000 + 60) return "Diese Zeit ist schon vorbei.";
+  const tag = tagWort(e);
+  const wann = ["heute", "morgen"].includes(tag) ? tag : `am ${tag}`;
+  return `Startet ${wann} um ${uhr(e)} Uhr. Im Standby kann es bis etwa eine Minute später werden.`;
+}
+
+function zeitWahlHtml() {
+  const pz = z.planZeit;
+  const chip = (tage, text) => `<button type="button" class="app-chip" data-plan-tag="${tagIn(tage)}" aria-pressed="${pz.datum === tagIn(tage)}">${text}</button>`;
+  return `<div class="ot-plan-tage">${chip(0, "Heute")}${chip(1, "Morgen")}</div>
+    <div class="ot-planzeit"><input type="date" class="form-control" data-plan-datum value="${esc(pz.datum)}" min="${tagIn(0)}" max="${tagIn(7)}" aria-label="Datum">
+      <input type="time" class="form-control" data-plan-uhrzeit value="${esc(pz.uhrzeit)}" aria-label="Uhrzeit"></div>
+    <p class="app-leise small mt-2 mb-0" data-plan-text>${esc(planZeitHinweis())}</p>`;
+}
+
+function planAnzeigeAktualisieren() {
+  // Nur Teile tauschen, damit die Eingabefelder den Fokus behalten
+  document.querySelectorAll("[data-plan-tag]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.planTag === z.planZeit.datum)));
+  const datum = $("[data-plan-datum]");
+  if (datum && datum.value !== z.planZeit.datum) datum.value = z.planZeit.datum;
+  const text = $("[data-plan-text]");
+  if (text) text.textContent = planZeitHinweis();
+  const warnungen = $("[data-plan-warnungen]");
+  if (warnungen) warnungen.innerHTML = planHinweiseHtml(planWarnungen(geraet(), planEpoch(z.planZeit), z.form?.art === "geplant" ? z.form.id : null));
+}
+
+function planZeile(p) {
+  const offen = PLAN_OFFEN.includes(p.status);
+  const knopf = (attr, icon, titel) => `<button type="button" class="ot-eintrag-loeschen" ${attr} aria-label="${titel}" title="${titel}" data-stopp>${ic(icon)}</button>`;
+  const status = {
+    sendet: `<span class="status status-neutral">Wartet auf das Gerät</span>`,
+    gestartet: `<span class="status status-gut">Gestartet</span>`,
+    nicht_gestartet: `<span class="status status-achtung">Nicht gestartet</span>`,
+  }[p.status] || "";
+  const grund = p.status === "nicht_gestartet" && p.gruende.length ? `<small>${esc(p.gruende.join(" · "))}</small>` : "";
+  let knoepfe = "";
+  if (p.status === "geplant") knoepfe = knopf(`data-plan-loeschen="${esc(p.id)}"`, "trash-2", "Löschen");
+  if (!offen) {
+    knoepfe = (p.status === "nicht_gestartet" ? knopf(`data-plan-jetzt="${esc(p.id)}"`, "play", "Jetzt starten") : "")
+      + `<a class="ot-eintrag-loeschen" href="#/geplant/neu/${encodeURIComponent(p.id)}" aria-label="Erneut einplanen" title="Erneut einplanen" data-stopp>${ic("calendar-plus")}</a>`
+      + knopf(`data-plan-loeschen="${esc(p.id)}"`, "x", "Entfernen");
+  }
+  const ziel = p.status === "geplant" ? `#/geplant/${encodeURIComponent(p.id)}` : !offen ? `#/geplant/neu/${encodeURIComponent(p.id)}` : "";
+  return `<div class="app-gruppe-zeile ot-plan${offen ? "" : " ot-plan-erledigt"}" ${ziel ? `data-ziel="${ziel}" role="link" tabindex="0"` : ""}>
+      <span class="ot-farbpunkt${hellKlasse(p.parameter.farbe)}" style="--farbe:${esc(p.parameter.farbe)}">${ic("alarm-clock")}</span>
+      <span class="ot-zeile-text"><b>${esc(zeitText(p.zeit))} · ${esc(p.parameter.name)}</b><small>${esc(presetText(p.parameter))}</small>
+        ${grund}${status ? `<span class="mt-1">${status}</span>` : ""}</span>
+      <span class="ot-plan-knoepfe">${knoepfe}</span></div>`;
+}
+
+function geplantHtml() {
+  // Offene Pläne und was in den letzten 24 h gelaufen ist; ältere unter „Alle“
+  const jetzt = Date.now() / 1000;
+  const sichtbar = z.geplant.filter((p) => PLAN_OFFEN.includes(p.status) || jetzt - (p.ausgefuehrt || p.zeit) < 86400);
+  if (!sichtbar.length) return "";
+  const alle = z.geplant.length > sichtbar.length ? `<a class="app-link" href="#/geplant">Alle</a>` : "";
+  return `<div class="app-abschnitt"><h2 class="app-titel m-0">Geplant</h2>${alle}</div>
+    <div class="app-gruppe mb-4">${sichtbar.map(planZeile).join("")}</div>`;
+}
+
+function geplantSeite() {
+  const liste = z.geplant.length ? `<div class="app-gruppe">${z.geplant.map(planZeile).join("")}</div>`
+    : `<div class="app-karte app-leer"><span class="app-blase app-blase-gross">${ic("alarm-clock")}</span><h2>Nichts geplant</h2>
+        <p>Beim Zubereiten „Später starten“ wählen, zum Beispiel abends für den Tee am Morgen.</p>
+        <a class="app-knopf" href="#/bruehen">${ic("coffee")} Tee zubereiten</a></div>`;
+  return `<div class="row justify-content-center"><div class="col-lg-8">
+    <div class="app-seitenkopf app-seitenkopf-zurueck"><a class="app-zurueck" href="#/" aria-label="Zurück">${ic("chevron-left")}</a>
+      <div><h1>Geplant</h1><p>Tees, die zu einer festen Zeit starten</p></div></div>${liste}</div></div>`;
+}
+
+function planSeite(r) {
+  // #/geplant/<id>: offenen Plan bearbeiten. #/geplant/neu/<id>: mit denselben Werten erneut einplanen.
+  const neu = r.id === "neu";
+  const quelle = z.geplant.find((p) => p.id === (neu ? r.vorlage : r.id));
+  if (!quelle) return `<div class="app-karte app-leer mt-4"><h2>Plan nicht gefunden</h2><a class="app-knopf" href="#/">Zur Übersicht</a></div>`;
+  const erneut = neu || quelle.status !== "geplant";     // Gelaufenes lässt sich nur erneut einplanen
+  const id = erneut ? "neu" : quelle.id;
+  const schluessel = `${id}/${quelle.id}`;
+  if (!z.form || z.form.art !== "geplant" || z.form.schluessel !== schluessel) {
+    formStarten({ ...quelle.parameter }, "geplant", id);
+    z.form.schluessel = schluessel;
+    z.form.preset = quelle.preset || null;
+    z.planZeit = erneut ? naechsteZeit(uhr(quelle.zeit)) : { datum: datumWert(new Date(quelle.zeit * 1000)), uhrzeit: uhr(quelle.zeit) };
+  }
+  return `<div class="row justify-content-center"><div class="col-lg-8">
+    <div class="app-seitenkopf app-seitenkopf-zurueck"><a class="app-zurueck" href="#/" aria-label="Zurück">${ic("chevron-left")}</a>
+      <div><h1>${erneut ? "Erneut einplanen" : "Geplanter Tee"}</h1><p>${erneut ? "Mit denselben Werten" : "Startet von selbst zur gewählten Zeit"}</p></div></div>
+    <h2 class="app-titel">Start</h2><div class="app-karte mb-3">${zeitWahlHtml()}</div>
+    <div data-plan-warnungen>${planHinweiseHtml(planWarnungen(geraet(), planEpoch(z.planZeit), id))}</div>
+    <h2 class="app-titel mt-3">Tee</h2><div data-formular>${formularHtml()}</div>
+    <div class="app-speichern"><button type="button" class="app-knopf app-knopf-gross" data-aktion="plan-speichern">${ic(erneut ? "alarm-clock" : "check")} ${erneut ? "Einplanen" : "Speichern"}</button></div>
+    ${erneut ? "" : `<div class="app-neben"><button type="button" class="app-knopf-leise app-gefahr" data-aktion="plan-loeschen">${ic("trash-2")} Löschen …</button></div>`}
+  </div></div>`;
+}
+
+function planenOeffnen() {
+  // Blatt „Später starten“ auf der Seite Zubereiten: Werte aus dem Formular, nur noch die Zeit wählen
+  if (!geraet()) return meldung("Noch kein Gerät verbunden.", "fehler");
+  z.planZeit = naechsteZeit(gespeicherteUhrzeit());
+  const el = $("#blatt-planen");
+  $("[data-planen]", el).innerHTML = `${zeitWahlHtml()}<div class="mt-3" data-plan-warnungen>${planHinweiseHtml(planWarnungen(geraet(), planEpoch(z.planZeit)))}</div>`;
+  el.addEventListener("hidden.bs.modal", () => { $("[data-planen]", el).innerHTML = ""; }, { once: true });
+  bootstrap.Modal.getOrCreateInstance(el).show();
+}
+
+async function planSpeichern() {
+  const g = geraet();
+  if (!g) return meldung("Noch kein Gerät verbunden.", "fehler");
+  const zeit = planEpoch(z.planZeit);
+  if (!zeit || zeit < Date.now() / 1000 + 60) return meldung("Bitte eine Zeit in der Zukunft wählen.", "fehler");
+  if (z.sendet) return;
+  const f = z.form;
+  const preset = f.art === "bruehen" ? f.quelle : f.preset;
+  const daten = { ...formWerte(), serie: g.serie, zeit, ...(preset ? { preset } : {}) };
+  const aendern = f.art === "geplant" && f.id !== "neu";
+  z.sendet = true;
+  navigation(route());
+  const r = aendern ? await api("PUT", `/geplant/${encodeURIComponent(f.id)}`, daten) : await api("POST", "/geplant", daten);
+  z.sendet = false;
+  navigation(route());
+  if (r.ok) {
+    try {
+      localStorage.setItem("plan-uhrzeit", z.planZeit.uhrzeit);
+      localStorage.setItem("letzte-werte", JSON.stringify(formWerte()));
+    } catch { /* ohne Speicher geht es auch */ }
+    const w = r.daten.warnungen || [];
+    const text = `${aendern ? "Gespeichert" : "Eingeplant"}: ${zeitText(r.daten.plan.zeit)} Uhr, ${r.daten.plan.parameter.name}.`;
+    meldung(w.length ? `${text} Achtung: ${w.join(" · ")}` : text, w.length ? "warnung" : "info");
+    bootstrap.Modal.getInstance($("#blatt-planen"))?.hide();
+    await geplantLaden();
+    z.form = null;
+    location.hash = "#/";
+    return;
+  }
+  if (r.status === 422) {
+    const felder = r.daten.felder || {};
+    fehlerZeigen(felder);
+    meldung(felder.zeit ? `Zeit: ${felder.zeit}` : felder.serie ? "Gerät unbekannt" : "Bitte die markierten Werte prüfen.", "fehler");
+  } else {
+    meldung(r.daten?.fehler || "Speichern fehlgeschlagen", "fehler");
+  }
+}
+
+async function planLoeschen(id) {
+  const p = z.geplant.find((x) => x.id === id);
+  if (!p) return;
+  if (p.status === "geplant" && !(await fragen("Geplanten Tee löschen?",
+    `„${p.parameter.name}“ startet dann nicht ${tagWort(p.zeit)} um ${uhr(p.zeit)} Uhr.`, "Löschen"))) return;
+  const r = await api("DELETE", `/geplant/${encodeURIComponent(id)}`);
+  if (!r.ok && r.status !== 404) return meldung(r.daten?.fehler || "Löschen fehlgeschlagen", "fehler");
+  await geplantLaden();
+  if (route().seite === "geplant" && route().id) {
+    z.form = null;
+    location.hash = "#/";
+  } else {
+    geplantAktualisieren();
+  }
+}
+
+function planJetzt(id) {
+  const p = z.geplant.find((x) => x.id === id);
+  if (!p) return;
+  formStarten({ ...p.parameter }, "bruehen");
+  z.form.quelle = "";
+  location.hash = "#/bruehen";
+}
+
+async function geplantLaden() {
+  const r = await api("GET", "/geplant");
+  if (r.ok) z.geplant = r.daten;
+}
+
+function geplantAktualisieren() {
+  const r = route();
+  if (r.seite === "uebersicht") setzen($('[data-teil="geplant"]'), geplantHtml());
+  else if (r.seite === "geplant" && !r.id) {
+    const y = window.scrollY;
+    neuZeichnen();
+    window.scrollTo(0, y);
+  }
+}
+
 // --- Darstellung ----------------------------------------------------------------------------------------------------
 
 let letzteSeite = null;
@@ -774,7 +1037,7 @@ function zeichnen() {
     letzteSeite = schluessel;
     if (r.seite === "einstellungen" && !z.alleAppPresets.length) alleAppPresetsLaden().then(neuZeichnen);
     const html = { uebersicht, bruehen: bruehenSeite, presets: r.id ? presetSeite : presetsSeite,
-      einstellungen: einstellungenSeite, verlauf: verlaufSeite }[r.seite]?.(r)
+      geplant: r.id ? planSeite : geplantSeite, einstellungen: einstellungenSeite, verlauf: verlaufSeite }[r.seite]?.(r)
       ?? `<div class="app-karte app-leer mt-4"><h2>Seite nicht gefunden</h2><a class="app-knopf" href="#/">Zur Übersicht</a></div>`;
     $("[data-inhalt]").innerHTML = html;
     window.scrollTo(0, 0);
@@ -924,6 +1187,13 @@ document.addEventListener("click", (ev) => {
   }
   const loeschen = ev.target.closest("[data-verlauf-loeschen]");
   if (loeschen) return void eintragLoeschen(loeschen.dataset.verlaufLoeschen);
+  const plan = ev.target.closest("[data-plan-loeschen], [data-plan-jetzt], [data-plan-tag]");
+  if (plan?.dataset.planLoeschen) return void planLoeschen(plan.dataset.planLoeschen);
+  if (plan?.dataset.planJetzt) return planJetzt(plan.dataset.planJetzt);
+  if (plan?.dataset.planTag && z.planZeit) {
+    z.planZeit.datum = plan.dataset.planTag;
+    return planAnzeigeAktualisieren();
+  }
   const ziel = ev.target.closest("[data-aktion], [data-zeile], [data-stufe], [data-farbe], [data-ziel], [data-nochmal]");
   if (!ziel) return;
   if (ev.target.closest("[data-stopp]")) return;
@@ -949,6 +1219,9 @@ document.addEventListener("click", (ev) => {
     else if (a === "app-presets-alle") appPresetsSetzen([]);
     else if (a === "app-presets-keine") appPresetsSetzen(z.alleAppPresets.map((p) => p.id));
     else if (a === "verlauf-mehr") verlaufLaden(true);
+    else if (a === "planen") planenOeffnen();
+    else if (a === "einplanen" || a === "plan-speichern") planSpeichern();
+    else if (a === "plan-loeschen") planLoeschen(z.form?.id);
     else steuern(a);
   }
 });
@@ -975,6 +1248,10 @@ document.addEventListener("change", async (ev) => {
 
 document.addEventListener("input", (ev) => {
   if (ev.target.dataset.regler) wertSetzen(ev.target.dataset.regler, Number(ev.target.value));
+  if (z.planZeit && ("planDatum" in ev.target.dataset || "planUhrzeit" in ev.target.dataset)) {
+    z.planZeit["planDatum" in ev.target.dataset ? "datum" : "uhrzeit"] = ev.target.value;
+    planAnzeigeAktualisieren();
+  }
   if (ev.target.dataset.feld === "name") {
     z.form.name = ev.target.value;
     fehlerZeigen({});
@@ -1014,8 +1291,13 @@ function liveStarten() {
   for (const art of ["stand", "verbindung", "geraetestatus", "bruehstatus", "vorgang", "warteschlange", "verfallen", "auftrag", "wartung"]) {
     es.addEventListener(art, aufnehmen);
   }
+  es.addEventListener("geplant", (ev) => {
+    z.geplant = JSON.parse(ev.data).geplant;
+    geplantAktualisieren();
+  });
   es.onopen = () => {
     z.sse = true;
+    geplantLaden().then(geplantAktualisieren);
     if (z.verlauf.fehler) { z.verlauf.fehler = null; z.verlauf.geladen = false; }
     zeichnen();
   };
@@ -1024,7 +1306,7 @@ function liveStarten() {
 
 async function start() {
   const [grenzen, geraete, einstellungen] = await Promise.all([api("GET", "/grenzen"), api("GET", "/geraete"),
-    api("GET", "/einstellungen"), presetsLaden(), wartungLaden()]);
+    api("GET", "/einstellungen"), presetsLaden(), wartungLaden(), geplantLaden()]);
   if (grenzen.ok) z.grenzen = grenzen.daten;
   if (einstellungen.ok) z.einstellungen = einstellungen.daten;
   if (geraete.ok) geraete.daten.forEach(geraetSetzen);

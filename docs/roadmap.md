@@ -13,6 +13,8 @@ gebaut ist, steht in [entscheidungen.md](entscheidungen.md), und was am Gerät b
 - [ ] `brewTea`: Pflichtfelder, `color`/`description` im Verlauf am Gerät.
 - [ ] Wird `brewTea` auch bei Bedienung am Startbildschirm (`activityState` 2, ohne QR) ignoriert?
 - [ ] Optional: `teaId` -30 ohne Code, Verhalten eines Codes nach „3/3“.
+- [ ] Geplanter Tee: ersten Plan unter Aufsicht testen (Start im Standby innerhalb von ca. 1 min?). Meldet sich das
+      Gerät auch nachts zuverlässig etwa alle 41 s?
 
 ## Ausbau
 

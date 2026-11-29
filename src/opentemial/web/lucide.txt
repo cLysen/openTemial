@@ -48,3 +48,6 @@ sliders-horizontal
 history
 # Ziehzeit je Aufguss
 clock-plus
+# Geplanter Tee
+alarm-clock
+calendar-plus

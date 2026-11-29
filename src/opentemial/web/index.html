@@ -59,6 +59,21 @@
   </div>
 </div>
 
+<!-- Später starten: Zeit für einen geplanten Tee wählen (Werte aus „Tee zubereiten“) -->
+<div class="modal fade app-blatt" id="blatt-planen" tabindex="-1" aria-labelledby="blatt-planen-titel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header"><h2 class="modal-title fs-5" id="blatt-planen-titel">Später starten</h2></div>
+      <div class="modal-body" data-planen></div>
+      <div class="modal-footer">
+        <button type="button" class="app-knopf app-knopf-gross" data-aktion="einplanen">
+          <svg class="ic" aria-hidden="true"><use href="/static/vendor/lucide-1.53.0/sprite.svg#alarm-clock"></use></svg> Einplanen</button>
+        <button type="button" class="app-knopf-leise" data-bs-dismiss="modal">Zurück</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <div class="meldungen" data-meldungen aria-live="assertive"></div>
 
 <script src="/static/vendor/bootstrap-5.3.8/bootstrap.bundle.min.js"></script>

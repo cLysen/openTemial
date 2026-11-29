@@ -12,6 +12,7 @@ from aiohttp import web
 
 from . import protokoll as p
 from .geraet import Geraet, GeraetNichtBereit, Registry
+from .planer import Planer, PlanNichtOffen
 from .presets import APP_PRESETS, Einstellungen, PresetSpeicher
 
 log = logging.getLogger(__name__)
@@ -19,6 +20,7 @@ log = logging.getLogger(__name__)
 REGISTRY = web.AppKey("registry", Registry)
 PRESETS = web.AppKey("presets", PresetSpeicher)
 EINSTELLUNGEN = web.AppKey("einstellungen", Einstellungen)
+PLANER = web.AppKey("planer", Planer)
 SSE_KEEPALIVE = 15.0
 
 
@@ -235,6 +237,50 @@ async def einstellungen_aendern(request: web.Request) -> web.Response:
         return _fehler(422, "Ungültige Einstellung", felder=e.fehler)
 
 
+async def geplant_liste(request: web.Request) -> web.Response:
+    """Geplante Tees: offene zuerst (die nächste oben), danach erledigte."""
+    return _json(request.app[PLANER].liste_json())
+
+
+def _plan_daten(request: web.Request, daten: Any) -> Any:
+    """Ein angegebenes Preset muss existieren (nur zur Anzeige, die Werte kommen aus der Anfrage)."""
+    if isinstance(daten, dict) and daten.get("preset") is not None:
+        if not isinstance(daten["preset"], str) or request.app[PRESETS].finden(daten["preset"]) is None:
+            raise p.UngueltigeParameter({"preset": "unbekannt"})
+    return daten
+
+
+async def geplant_anlegen(request: web.Request) -> web.Response:
+    planer = request.app[PLANER]
+    try:
+        plan = planer.anlegen(_plan_daten(request, await _json_lesen(request)))
+    except p.UngueltigeParameter as e:
+        return _fehler(422, "Ungültige Parameter", felder=e.fehler)
+    return _json({"plan": plan.als_json(), "warnungen": planer.warnungen(plan)}, status=201)
+
+
+async def geplant_aendern(request: web.Request) -> web.Response:
+    planer = request.app[PLANER]
+    try:
+        plan = planer.aendern(request.match_info["id"], _plan_daten(request, await _json_lesen(request)))
+    except p.UngueltigeParameter as e:
+        return _fehler(422, "Ungültige Parameter", felder=e.fehler)
+    except PlanNichtOffen:
+        return _fehler(409, "Der Tee wurde schon gestartet und lässt sich nicht mehr ändern")
+    if plan is None:
+        return _fehler(404, "Plan unbekannt")
+    return _json({"plan": plan.als_json(), "warnungen": planer.warnungen(plan)})
+
+
+async def geplant_loeschen(request: web.Request) -> web.Response:
+    try:
+        if not request.app[PLANER].loeschen(request.match_info["id"]):
+            return _fehler(404, "Plan unbekannt")
+    except PlanNichtOffen:
+        return _fehler(409, "Der Befehl wartet schon auf das Gerät")
+    return web.Response(status=204)
+
+
 async def ereignisse(request: web.Request) -> web.StreamResponse:
     """Server-Sent Events: zuerst der aktuelle Stand aller Geräte, danach jede Änderung."""
     registry = request.app[REGISTRY]
@@ -284,11 +330,13 @@ def _web_ordner():
     return resources.files("opentemial") / "web"
 
 
-def app(registry: Registry, presets: PresetSpeicher, einstellungen: Einstellungen) -> web.Application:
+def app(registry: Registry, presets: PresetSpeicher, einstellungen: Einstellungen,
+        planer: Planer | None = None) -> web.Application:
     a = web.Application(client_max_size=64 * 1024)
     a[REGISTRY] = registry
     a[PRESETS] = presets
     a[EINSTELLUNGEN] = einstellungen
+    a[PLANER] = planer or Planer(None, registry)
     r = a.router
     r.add_get("/api/geraete", geraete)
     r.add_get("/api/geraete/{serie}", geraet)
@@ -310,6 +358,10 @@ def app(registry: Registry, presets: PresetSpeicher, einstellungen: Einstellunge
     r.add_delete("/api/verlauf/{id}", verlauf_loeschen)
     r.add_get("/api/statistik", statistik)
     r.add_get("/api/wartung", wartung)
+    r.add_get("/api/geplant", geplant_liste)
+    r.add_post("/api/geplant", geplant_anlegen)
+    r.add_put("/api/geplant/{id}", geplant_aendern)
+    r.add_delete("/api/geplant/{id}", geplant_loeschen)
     r.add_get("/api/ereignisse", ereignisse)
     r.add_get("/", startseite)
     r.add_get("/manifest.webmanifest", manifest)

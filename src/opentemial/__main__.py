@@ -15,6 +15,7 @@ from aiohttp import web
 
 from . import __version__, api, gateway
 from .geraet import Registry
+from .planer import Planer
 from .presets import Einstellungen, PresetSpeicher
 from .verlauf import Verlauf
 
@@ -53,14 +54,16 @@ async def laufen(args: argparse.Namespace) -> None:
     registry = Registry(args.daten / "zustand.json", verlauf)
     presets = PresetSpeicher(args.daten / "presets.json")
     einstellungen = Einstellungen(args.daten / "einstellungen.json")
-    log.info("Daten in %s (%d eigene Presets)", args.daten, len(presets.liste()))
+    planer = Planer(args.daten / "geplant.json", registry)
+    log.info("Daten in %s (%d eigene Presets, %d geplante Tees)", args.daten, len(presets.liste()),
+             sum(pl.offen for pl in planer.liste()))
     mitschnitt = gateway.Mitschnitt(args.mitschnitt) if args.mitschnitt else None
     if mitschnitt:
         log.info("Mitschnitt nach %s", mitschnitt.pfad)
 
     laeufer = []
     for name, anwendung, port in (("Gerät", gateway.app(registry, mitschnitt), args.geraete_port),
-                                  ("Web", api.app(registry, presets, einstellungen), args.web_port)):
+                                  ("Web", api.app(registry, presets, einstellungen, planer), args.web_port)):
         runner = web.AppRunner(anwendung, access_log=None, shutdown_timeout=2.0)
         await runner.setup()
         await web.TCPSite(runner, args.host, port).start()
@@ -68,6 +71,7 @@ async def laufen(args: argparse.Namespace) -> None:
         log.info("%s: http://%s:%d", name, args.host, port)
 
     aufraeumen = asyncio.create_task(registry.aufraeumen())
+    planen = asyncio.create_task(planer.laufen())
     stopp = asyncio.Event()
     loop = asyncio.get_running_loop()
     for sig in (signal.SIGINT, signal.SIGTERM):
@@ -78,6 +82,7 @@ async def laufen(args: argparse.Namespace) -> None:
     finally:
         log.info("Beende …")
         aufraeumen.cancel()
+        planen.cancel()
         for runner in reversed(laeufer):
             await runner.cleanup()
         if mitschnitt:

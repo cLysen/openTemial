@@ -51,6 +51,7 @@ Gerät und Web-App laufen auf **getrennten Ports**. Das Gerät verbindet sich im
 | `POST /api/geraete/{serie}/bruehen` | JSON `{temperatur, menge, ziehzeit, aufguesse?, ziehzeit_plus?, aufwecken?, name?, beschreibung?, farbe?, preset?}`. 202 `gesendet`/`wartet`, 422 ungültig, 409 nicht bereit |
 | `POST /api/geraete/{serie}/pause`, `…/fortsetzen`, `…/abbrechen` | Fernsteuerung, 409 wenn nicht möglich |
 | `POST /api/geraete/{serie}/naechster-aufguss`, `…/aufguesse-beenden` | Teerunde: nächsten Aufguss senden (ohne Aufwecken, Ziehzeit + `ziehzeit_plus` je weiterem Aufguss) bzw. `remoteTea done` |
+| `GET /api/geplant`, `POST /api/geplant`, `PUT/DELETE /api/geplant/{id}` | Geplanter Tee, siehe Planer |
 | `GET /healthz` | Erreichbarkeit (`{"status": "ok"}`), ohne Gerätedaten, für Healthchecks und Reverse-Proxys |
 | `GET /api/grenzen` | Grenzen für das Formular |
 | `GET /api/ereignisse` | Server-Sent Events: erst `stand` je Gerät, dann jede Änderung |
@@ -62,6 +63,25 @@ Gerät und Web-App laufen auf **getrennten Ports**. Das Gerät verbindet sich im
 - **Einstellungen:** `einstellungen.json`, derzeit `appPresetsAus` (ausgeblendete App-Presets).
 - API: `GET/POST /api/presets` (`?alle=1` mit ausgeblendeten), `PUT/DELETE /api/presets/{id}` (App-Presets: 403),
   `GET/PUT /api/einstellungen`.
+
+## Planer (`planer.py`)
+- **Geplanter Tee:** einmalige Brühaufträge zu einer festen Zeit (frühestens in 1 min, höchstens 7 Tage im Voraus), in
+  `geplant.json` im Datenordner (Modus 600, enthält die Seriennummer). Gespeichert werden die Werte wie bei einem
+  Brühauftrag (gleiche Prüfung) und optional das Preset, die `uniqueId` entsteht erst beim Senden.
+- **Ausführen:** Ein Hintergrund-Task prüft alle 5 s. Ein fälliger Plan geht über `Geraet.bruehen()` raus, mit allen
+  Vorbedingungen und der Teerunde. Status: `geplant` → `sendet` (wartet im Standby auf den nächsten Poll, bis 120 s) →
+  `gestartet` oder `nicht_gestartet` mit Grund (Hindernis am Gerät, Gerät hat sich nicht gemeldet). **Kein
+  Nachholen:** Ist das Gerät nicht bereit, startet nichts. Liegt die Zeit mehr als 10 min zurück (Server war aus),
+  wird der Plan `nicht_gestartet`, ebenso ein Plan, der beim Neustart noch im Status `sendet` war.
+- **Warnungen beim Einplanen** (in der Antwort von POST/PUT, blockieren nichts): Hindernisse am Gerät (Deckel, Kammer,
+  Wasser, Abwasser, Fehler), erforderliche Wartung (Stufe 2), mehr als 5 min ohne Kontakt, ein anderer Plan desselben
+  Geräts innerhalb von 20 min. Die Web-App zeigt dieselben Warnungen schon vor dem Speichern.
+- Erledigte Pläne bleiben für „Erneut einplanen“ stehen (höchstens 10). Ändern nur im Status `geplant` (sonst 409),
+  Löschen außer während `sendet`.
+- API: `GET /api/geplant` (offene nach Zeit, dann erledigte), `POST /api/geplant` mit
+  `{serie, zeit (Unix-Sekunden), temperatur, menge, ziehzeit, aufguesse?, ziehzeit_plus?, aufwecken?, name?,
+  beschreibung?, farbe?, preset?}` → 201 `{plan, warnungen}`, `PUT /api/geplant/{id}` → 200 `{plan, warnungen}`,
+  `DELETE /api/geplant/{id}` → 204. Jede Änderung kommt als SSE-Ereignis `geplant` mit der ganzen Liste.
 
 ## Verlauf (`verlauf.py`)
 - Jede Abschlussmeldung (`brewingComplete`) wird eine Zeile in SQLite (`verlauf.sqlite3` im Datenordner, Modus 600,
@@ -79,7 +99,8 @@ Gerät und Web-App laufen auf **getrennten Ports**. Das Gerät verbindet sich im
 
 ## Web-App (`web/`)
 - HTML/CSS/JS ohne Build-Schritt, eine Seite mit Hash-Navigation: `#/` Übersicht, `#/bruehen[/<preset>]`,
-  `#/presets`, `#/presets/<id>|neu`, `#/verlauf`, `#/einstellungen`. Am Handy wechselt der linke Knopf unten zwischen
+  `#/presets`, `#/presets/<id>|neu`, `#/geplant[/<id>|/neu/<id>]`, `#/verlauf`, `#/einstellungen`.
+  „Später starten“ auf `#/bruehen` öffnet ein Blatt zur Wahl der Zeit; geplante Tees stehen in der Übersicht. Am Handy wechselt der linke Knopf unten zwischen
   Übersicht und Verlauf (angezeigt wird, was nicht offen ist). Live über `EventSource('/api/ereignisse')`.
 - PWA: `manifest.webmanifest` und `sw.js` (beide unter `/`), Icons in `icons/` (aus den eigenen SVGs, erzeugt mit
   `tools/pwa-icons.sh`). Der Service Worker legt die App-Hülle in den Cache (Seite: Netz zuerst, `vendor/`: Cache

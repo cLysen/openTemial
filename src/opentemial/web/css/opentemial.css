@@ -1,9 +1,10 @@
 /* openTemial: Farben und Bausteine, die es nur hier gibt. Grundlage: app.css (App-Stil).
    Farbwelt nach dem Vorbild des Temial: Grün (Limette → Grün) und Weiß, dunkelgrüne Überschriften. */
 
-.app-opentemial { --app-akzent: #1f7a35; --app-akzent-hell: #8cc63f; --app-akzent-mitte: #3fa045;
+/* .app-blatt: Die Blätter (Modals) liegen außerhalb von .app-opentemial und brauchen dieselben Farben. */
+.app-opentemial, .app-blatt { --app-akzent: #1f7a35; --app-akzent-hell: #8cc63f; --app-akzent-mitte: #3fa045;
   --app-akzent-dunkel: #1d6b30; --ot-ueberschrift: #0f3d22; --ot-papier: #f3f1ea; }
-[data-bs-theme="dark"] .app-opentemial { --app-akzent: #74d382; --ot-ueberschrift: var(--app-text); --ot-papier: #1d211c; }
+[data-bs-theme="dark"] :is(.app-opentemial, .app-blatt) { --app-akzent: #74d382; --ot-ueberschrift: var(--app-text); --ot-papier: #1d211c; }
 html[data-bs-theme="light"]:has(.app-opentemial) { --app-grund: #f6f8f5; --app-feld: #eef2ec; }
 html[data-bs-theme="dark"]:has(.app-opentemial) { --app-grund: #0d110e; --app-karte: #161b17; --app-feld: #1f2620; }
 .app-opentemial h1, .app-opentemial h2, .app-opentemial .app-marke { color: var(--ot-ueberschrift); }
@@ -168,6 +169,7 @@ html[data-bs-theme="dark"]:has(.app-opentemial) { --ot-himmel: linear-gradient(1
 .meldungen .toast { --bs-toast-max-width: 380px; border: 0; border-radius: 1rem; background: var(--app-text);
   color: var(--app-grund); box-shadow: 0 0.5rem 1.5rem rgba(0, 0, 0, 0.25); }
 .meldungen .toast.fehler { background: var(--bs-danger); color: #fff; }
+.meldungen .toast.warnung { background: var(--bs-warning); color: #000; }
 .meldungen .toast-body { display: flex; align-items: center; gap: 0.6rem; font-weight: 500; }
 @media (max-width: 575.98px) {
   .meldungen { left: 0; padding: 0.5rem; }
@@ -203,3 +205,14 @@ html[data-bs-theme="dark"]:has(.app-opentemial) { --ot-himmel: linear-gradient(1
   margin-left: -0.25rem; border: 0; border-radius: 50%; background: none; color: var(--app-leise); flex-shrink: 0; }
 .ot-eintrag-loeschen:hover { color: var(--bs-danger-text-emphasis); background: var(--app-feld); }
 .app-kachel-wert.ot-kachel-klein { font-size: 1.2rem; }
+
+/* Geplanter Tee */
+.ot-plan-tage { display: flex; gap: 0.5rem; margin-bottom: 0.6rem; }
+.ot-plan-tage .app-chip { padding: 0.45rem 0.9rem; }
+.ot-plan-tage .app-chip[aria-pressed="true"] { background: var(--app-akzent); color: var(--app-auf-akzent, #fff); }
+.ot-planzeit { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
+.ot-planzeit .form-control { font-size: 1.1rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.ot-plan { gap: 0.75rem; padding-right: 0.5rem; }
+.ot-plan-knoepfe { display: flex; flex-shrink: 0; }
+.ot-plan-knoepfe .ot-eintrag-loeschen { margin-left: 0; }
+.ot-plan-erledigt > .ot-farbpunkt { opacity: 0.55; filter: grayscale(0.6); }

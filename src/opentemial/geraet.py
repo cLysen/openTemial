@@ -528,7 +528,10 @@ class Registry:
                 self.sichern()
             except OSError as e:
                 log.warning("Zustand nicht gesichert: %s", e)
-        ereignis = {"art": art, "geraet": geraet.als_json()}
+        self.verteilen({"art": art, "geraet": geraet.als_json()})
+
+    def verteilen(self, ereignis: dict[str, Any]) -> None:
+        """Schickt ein Ereignis an alle Abonnenten der Live-Updates (`art` wird der Name des SSE-Ereignisses)."""
         for q in list(self._abonnenten):
             if q.full():
                 # Ein hängender Client verliert alte Ereignisse statt den Server zu bremsen.

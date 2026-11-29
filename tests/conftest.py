@@ -12,6 +12,7 @@ from aiohttp import ClientWebSocketResponse, WSMsgType
 
 from opentemial import api, gateway
 from opentemial.geraet import Registry
+from opentemial.planer import Planer
 from opentemial.presets import Einstellungen, PresetSpeicher
 
 DATEN = Path(__file__).parent / "daten"
@@ -82,8 +83,13 @@ def presets(tmp_path) -> PresetSpeicher:
 
 
 @pytest.fixture
-async def api_client(aiohttp_client, registry, presets, tmp_path):
-    return await aiohttp_client(api.app(registry, presets, Einstellungen(tmp_path / "einstellungen.json")))
+def planer(registry, tmp_path) -> Planer:
+    return Planer(tmp_path / "geplant.json", registry)
+
+
+@pytest.fixture
+async def api_client(aiohttp_client, registry, presets, planer, tmp_path):
+    return await aiohttp_client(api.app(registry, presets, Einstellungen(tmp_path / "einstellungen.json"), planer))
 
 
 @pytest.fixture

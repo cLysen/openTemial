@@ -59,6 +59,7 @@ flowchart LR
 | | |
 |---|---|
 | 🍵 **Fernbrühen** | Temperatur (65–100 °C), Menge (200–500 ml), Ziehzeit und Aufwecken einstellen und starten |
+| ⏰ **Später starten** | abends Tee in die Kammer, „morgen 7:00“ einplanen; der Server startet ihn, warnt schon beim Einplanen (z. B. zu wenig Wasser) und zeigt, falls er nicht starten konnte, den Grund |
 | 🔁 **Mehrere Aufgüsse** | Aufguss-Reihen mit bis zu 6 Aufgüssen, „Nächster Aufguss“ per Knopfdruck |
 | ⏯️ **Live-Steuerung** | Fortschrittsring in Echtzeit, Pause, Fortsetzen, Ziehen vorzeitig beenden, Abbruch |
 | 🔖 **Presets** | die 9 Sorten aus Vorwerks QR-Codes als Vorlage, eigene Presets mit Farbe und Namen |
