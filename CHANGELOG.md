@@ -7,6 +7,14 @@ Einträge mit **Aktion nötig** verlangen beim Update etwas von dir (z. B. eine 
 aktualisieren oder das Gerät neu einrichten). Alles andere läuft mit `docker compose pull && docker compose up -d` von
 selbst. Ablauf: [docs/aktualisieren.md](docs/aktualisieren.md).
 
+## 1.1.1 – 2026-11-30
+
+### Behoben
+
+- Ein geplanter Tee zeigte nach dem Start dauerhaft „Gestartet“, auch wenn er längst fertig war. Jetzt steht dort
+  „Läuft“, solange der Tee am Gerät läuft, danach „Fertig“ bzw. „Abgebrochen“. Gilt für Tees, die ab dieser Version
+  eingeplant und gestartet werden.
+
 ## 1.1.0 – 2026-11-30
 
 ### Neu
