@@ -67,7 +67,8 @@ class Teerunde:
         return self.auftrag.aufguesse
 
     def als_json(self) -> dict[str, Any]:
-        return {"name": self.auftrag.name, "fertig": self.fertig, "gesamt": self.gesamt, "beendet": self.beendet}
+        return {"name": self.auftrag.name, "fertig": self.fertig, "gesamt": self.gesamt, "beendet": self.beendet,
+                "reihe": str(self.auftrag.eindeutige_id)}
 
     def sichern(self) -> dict[str, Any]:
         return {"auftrag": dataclasses.asdict(self.auftrag), "fertig": self.fertig, "abbruch": self.abbruch,

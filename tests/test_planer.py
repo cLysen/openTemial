@@ -3,7 +3,7 @@ import time
 
 import pytest
 
-from conftest import SERIE, geraetestatus, warten_bis
+from conftest import SERIE, geraetestatus, vom_geraet, warten_bis
 from opentemial import geraet as geraet_modul
 from opentemial import planer as planer_modul
 from opentemial.planer import Planer
@@ -86,6 +86,25 @@ async def test_faellig_und_bereit_sendet_brewtea(api_client, verbinden, registry
     assert registry.geraete[SERIE].runde.gesamt == 2
     await planer.faellige_ausfuehren(plan["zeit"] + 5)      # nur einmal senden
     await fake.nichts_empfangen()
+
+
+async def test_ergebnis_ueber_die_reihe(api_client, verbinden, registry, planer):
+    """Der Plan merkt sich die uniqueId des Auftrags. Darüber zeigt /api/geplant, wie viele Aufgüsse laut Verlauf
+    fertig sind und ob abgebrochen wurde, und die Web-App erkennt die laufende Teerunde."""
+    fake = await _bereit(verbinden, registry)
+    plan = (await _anlegen(api_client, aufguesse=1))["plan"]
+    await planer.faellige_ausfuehren(plan["zeit"])
+    uid = (await fake.empfangen())["content"]["uniqueId"]
+    await warten_bis(lambda: planer.plaene[plan["id"]].status == "gestartet")
+    eintrag = (await (await api_client.get("/api/geplant")).json())[0]
+    assert eintrag["reihe"] == str(uid) and eintrag["ergebnis"] is None
+    assert registry.geraete[SERIE].runde.als_json()["reihe"] == str(uid)
+
+    basis = next(d for d in vom_geraet("fernbruehen") if d["op"] == "brewingComplete")
+    await fake.schicken(basis | {"content": basis["content"] | {"uniqueId": str(uid)}})
+    await warten_bis(lambda: registry.verlauf.reihen([str(uid)]))
+    eintrag = (await (await api_client.get("/api/geplant")).json())[0]
+    assert eintrag["ergebnis"] == {"aufguesse": 1, "abgebrochen": False}
 
 
 async def test_faellig_aber_nicht_bereit(api_client, verbinden, registry, planer):
@@ -173,6 +192,17 @@ async def test_sendet_beim_neustart(tmp_path, verbinden, registry):
     plan.status = "sendet"
     planer._schreiben()
     assert Planer(datei, registry).plaene[plan.id].status == "nicht_gestartet"
+
+
+async def test_unbekanntes_feld_wird_uebersprungen(tmp_path, verbinden, registry):
+    """Ein Feld aus einer neueren Version verwirft nicht den ganzen Plan."""
+    await _bereit(verbinden, registry)
+    datei = tmp_path / "geplant.json"
+    plan = Planer(datei, registry).anlegen(_plan())
+    daten = json.loads(datei.read_text())
+    daten["plaene"][0]["kuenftigesFeld"] = 1
+    datei.write_text(json.dumps(daten))
+    assert Planer(datei, registry).plaene[plan.id].parameter == plan.parameter
 
 
 async def test_hoechstens_zehn_erledigte(verbinden, registry):

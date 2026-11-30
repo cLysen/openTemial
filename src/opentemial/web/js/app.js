@@ -951,12 +951,22 @@ function planAnzeigeAktualisieren() {
   if (warnungen) warnungen.innerHTML = planHinweiseHtml(planWarnungen(geraet(), planEpoch(z.planZeit), z.form?.art === "geplant" ? z.form.id : null));
 }
 
+function planErgebnis(p) {
+  // Gestartet: Läuft die Teerunde des Plans noch am Gerät, oder ist sie laut Verlauf fertig bzw. abgebrochen?
+  // Verbunden über die uniqueId des Auftrags (reihe). Ältere Pläne haben keine und bleiben bei „Gestartet“.
+  const g = geraet();
+  const r = g && !offline(g) ? g.runde : null;
+  if (p.reihe && r && r.reihe === p.reihe && !r.beendet) return `<span class="status status-gut">Läuft</span>`;
+  if (p.ergebnis?.abgebrochen) return `<span class="status status-achtung">Abgebrochen</span>`;
+  if (p.ergebnis) return `<span class="status status-gut">Fertig</span>`;
+  return `<span class="status status-gut">Gestartet</span>`;
+}
+
 function planZeile(p) {
   const offen = PLAN_OFFEN.includes(p.status);
   const knopf = (attr, icon, titel) => `<button type="button" class="ot-eintrag-loeschen" ${attr} aria-label="${titel}" title="${titel}" data-stopp>${ic(icon)}</button>`;
-  const status = {
+  const status = p.status === "gestartet" ? planErgebnis(p) : {
     sendet: `<span class="status status-neutral">Wartet auf das Gerät</span>`,
-    gestartet: `<span class="status status-gut">Gestartet</span>`,
     nicht_gestartet: `<span class="status status-achtung">Nicht gestartet</span>`,
   }[p.status] || "";
   const grund = p.status === "nicht_gestartet" && p.gruende.length ? `<small>${esc(p.gruende.join(" · "))}</small>` : "";
@@ -1404,6 +1414,8 @@ function liveStarten() {
     if (d.art === "wartung") wartungLaden().then(neuZeichnen);
     if (d.art === "vorgang") {
       if (route().seite === "verlauf") verlaufLaden(); else z.verlauf.geladen = false;
+      // Ein Aufguss ist fertig: Ergebnis gestarteter Pläne (fertig, abgebrochen) neu holen
+      if (z.geplant.some((p) => p.status === "gestartet")) geplantLaden().then(geplantAktualisieren);
     }
     zeichnen();
   };

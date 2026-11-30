@@ -74,6 +74,10 @@ Gerät und Web-App laufen auf **getrennten Ports**. Das Gerät verbindet sich im
   `gestartet` oder `nicht_gestartet` mit Grund (Hindernis am Gerät, Gerät hat sich nicht gemeldet). **Kein
   Nachholen:** Ist das Gerät nicht bereit, startet nichts. Liegt die Zeit mehr als 10 min zurück (Server war aus),
   wird der Plan `nicht_gestartet`, ebenso ein Plan, der beim Neustart noch im Status `sendet` war.
+- **Nach dem Start:** Der Plan merkt sich die `uniqueId` des Auftrags als `reihe`. `GET /api/geplant` liefert dazu
+  `ergebnis` aus dem Verlauf (`{aufguesse, abgebrochen}`, `null` solange kein Aufguss fertig ist). Die Web-App zeigt
+  „Läuft“, solange die Teerunde mit dieser `reihe` am Gerät offen ist (`runde.reihe`), danach „Fertig“ bzw.
+  „Abgebrochen“. Nach jedem fertigen Aufguss (SSE `vorgang`) holt sie die Pläne neu.
 - **Warnungen beim Einplanen** (in der Antwort von POST/PUT, blockieren nichts): Hindernisse am Gerät (Deckel, Kammer,
   Wasser, Abwasser, Fehler), erforderliche Wartung (Stufe 2), mehr als 5 min ohne Kontakt, ein anderer Plan desselben
   Geräts innerhalb von 20 min. Die Web-App zeigt dieselben Warnungen schon vor dem Speichern.

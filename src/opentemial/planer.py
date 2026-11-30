@@ -11,8 +11,9 @@ import asyncio
 import json
 import logging
 import secrets
+import sqlite3
 import time
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, fields
 from pathlib import Path
 from typing import Any, Callable
 
@@ -52,6 +53,7 @@ class GeplanterTee:
     gruende: list[str] = field(default_factory=list)
     angelegt: float = 0.0
     ausgefuehrt: float | None = None
+    reihe: str | None = None        # uniqueId des gesendeten Auftrags: verbindet den Plan mit Teerunde und Verlauf
 
     @property
     def offen(self) -> bool:
@@ -94,9 +96,11 @@ class Planer:
             log.warning("Pläne in %s nicht lesbar: %s", self.datei, e)
             return
         geaendert = False
+        bekannt = {f.name for f in fields(GeplanterTee)}
         for d in eintraege:
             try:
-                plan = GeplanterTee(**d)
+                # Felder einer neueren Version überspringen, statt den ganzen Plan zu verwerfen
+                plan = GeplanterTee(**{k: v for k, v in d.items() if k in bekannt})
                 p.Bruehparameter.aus_json(plan.parameter)
                 if not isinstance(plan.zeit, int) or plan.status not in OFFEN + ("gestartet", "nicht_gestartet"):
                     raise ValueError("Zeit oder Status ungültig")
@@ -139,7 +143,15 @@ class Planer:
         return offen + erledigt
 
     def liste_json(self) -> list[dict[str, Any]]:
-        return [pl.als_json() for pl in self.liste()]
+        """Mit `ergebnis` für gestartete Pläne: fertige Aufgüsse laut Verlauf und ob abgebrochen wurde (None, solange
+        noch kein Aufguss fertig ist)."""
+        plaene = self.liste()
+        try:
+            ergebnisse = self.registry.verlauf.reihen([pl.reihe for pl in plaene if pl.reihe])
+        except sqlite3.Error as e:
+            log.warning("Ergebnis der Pläne nicht gelesen: %s", e)
+            ergebnisse = {}
+        return [pl.als_json() | {"ergebnis": ergebnisse.get(pl.reihe) if pl.reihe else None} for pl in plaene]
 
     def _pruefen(self, daten: Any) -> tuple[str, int, dict[str, Any], str | None]:
         if not isinstance(daten, dict):
@@ -234,10 +246,14 @@ class Planer:
         g = self.registry.geraete.get(plan.serie)
         if g is None:
             return self._beenden(plan, ["Gerät unbekannt"], jetzt)
-        plan.status, plan.ausgefuehrt = "sendet", jetzt
+        try:
+            auftrag = p.Bruehparameter.aus_json(plan.parameter)
+        except p.UngueltigeParameter as e:
+            return self._beenden(plan, [f"Ungültige Werte ({', '.join(e.fehler)})"], jetzt)
+        plan.status, plan.ausgefuehrt, plan.reihe = "sendet", jetzt, str(auftrag.eindeutige_id)
         self._geaendert()
         try:
-            erledigt = await g.bruehen(p.Bruehparameter.aus_json(plan.parameter))
+            erledigt = await g.bruehen(auftrag)
         except GeraetNichtBereit as e:
             log.info("%s: geplanter Tee „%s“ nicht gestartet: %s", p.serie_maskiert(plan.serie),
                      plan.parameter["name"], e)

@@ -184,7 +184,7 @@ async def test_runde_zaehlt_selbst_und_schliesst_mit_fertig(api_client, verbinde
     await _aufguss_fertig(fake, registry, erster["uniqueId"])
     await warten_bis(lambda: registry.geraete[SERIE].naechster_aufguss_moeglich)
     g = await (await api_client.get(f"/api/geraete/{SERIE}")).json()
-    assert g["runde"] == {"name": "Grüntee", "fertig": 1, "gesamt": 2, "beendet": False}
+    assert g["runde"] == {"name": "Grüntee", "fertig": 1, "gesamt": 2, "beendet": False, "reihe": str(erster["uniqueId"])}
     await fake.nichts_empfangen()                     # nach Aufguss 1 noch kein „Fertig“
 
     assert (await api_client.post(f"/api/geraete/{SERIE}/naechster-aufguss")).status == 202
@@ -254,7 +254,7 @@ async def test_fertig_am_geraet_beendet_die_runde(api_client, verbinden, registr
     await fake.schicken(geraetestatus(deviceState=0))
     await warten_bis(lambda: registry.geraete[SERIE].runde.beendet)
     g = await (await api_client.get(f"/api/geraete/{SERIE}")).json()
-    assert g["runde"] == {"name": "Grüntee", "fertig": 1, "gesamt": 3, "beendet": True}
+    assert g["runde"] == {"name": "Grüntee", "fertig": 1, "gesamt": 3, "beendet": True, "reihe": str(uid)}
     await fake.nichts_empfangen()                     # kein „Fertig“ vom Server nötig
 
 

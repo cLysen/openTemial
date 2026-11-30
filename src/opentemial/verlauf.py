@@ -141,6 +141,15 @@ class Verlauf:
         self.db.commit()
         return cur.rowcount > 0
 
+    def reihen(self, reihen: list[str]) -> dict[str, dict[str, Any]]:
+        """Fertige Aufgüsse je Reihe (uniqueId) und ob einer abgebrochen wurde, z. B. für einen geplanten Tee."""
+        if not reihen:
+            return {}
+        platz = ", ".join("?" * len(reihen))
+        return {z["reihe"]: {"aufguesse": z["anzahl"], "abgebrochen": bool(z["abgebrochen"])} for z in self.db.execute(
+            f"SELECT reihe, COUNT(*) AS anzahl, MAX(abgebrochen) AS abgebrochen FROM aufguesse "
+            f"WHERE reihe IN ({platz}) GROUP BY reihe", reihen)}
+
     def wartung_eintragen(self, serie: str, art: str, beginn: float, ende: float) -> None:
         self.db.execute("INSERT INTO wartungen (serie, art, beginn, ende) VALUES (?, ?, ?, ?)", [serie, art, beginn, ende])
         self.db.commit()
