@@ -7,6 +7,27 @@ Einträge mit **Aktion nötig** verlangen beim Update etwas von dir (z. B. eine 
 aktualisieren oder das Gerät neu einrichten). Alles andere läuft mit `docker compose pull && docker compose up -d` von
 selbst. Ablauf: [docs/aktualisieren.md](docs/aktualisieren.md).
 
+## 1.1.0 – 2026-11-30
+
+### Neu
+
+- **Eigene Farbe für Presets:** Neben den festen Farben öffnet ein bunter Knopf den Farbwähler.
+- **Später starten** zeigt die aktuelle Uhrzeit mit Zeitzone, damit du prüfen kannst, ob die Startzeit stimmt. Ist
+  Aufwecken an, erinnert ein Hinweis daran, vorher den Abwassertank zu leeren: Aufwecken spült Wasser hinein, und ist
+  er fast voll, hält das Gerät an.
+
+### Geändert
+
+- Ein neues Preset beginnt mit 5:00 min, 100 °C, 500 ml, einem Aufguss und ohne Aufwecken.
+- Der Hinweis beim Namen nennt etwa 12 sichtbare Zeichen am Gerät statt 10.
+- Am Desktop schließen die Schnellstart-Kacheln bündig mit „Geplant“ ab.
+
+### Behoben
+
+- Nach dem Einschalten (z. B. nach einem Stromausfall) zeigte die Web-App während der verlangten Kurzspülung oder
+  Reinigung „Bricht ab“. Jetzt steht dort „Wartung nach Neustart“, und die Wartung erscheint im Verlauf.
+- Die gewählte Farbe eines Presets war nach dem Antippen nicht markiert.
+
 ## 1.0.0 – 2026-11-29
 
 ### Neu
