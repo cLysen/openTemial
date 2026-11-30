@@ -95,7 +95,8 @@ Gerät und Web-App laufen auf **getrennten Ports**. Das Gerät verbindet sich im
   warnen `presets.json` und `geplant.json`, wenn ihr Feld `version` neuer ist als `DATEN_VERSION`.
 - API: `GET /api/verlauf` (`?vor=<id>&anzahl=1–100`, Antwort `{eintraege, mehr}`), `DELETE /api/verlauf/{id}`,
   `GET /api/statistik`.
-- **Wartung:** Beginn und Ende von `deviceState` 2–5 (Kurzspülung, Reinigung, Entkalken, Restentleerung) als Tabelle
+- **Wartung:** Beginn und Ende von `deviceState` 2–6 (Kurzspülung, Reinigung, Entkalken, Restentleerung und die
+  Wartung, die das Gerät nach dem Einschalten verlangt, Art `neustart`) als Tabelle
   `wartungen`; `GET /api/wartung` liefert die letzte je Art und die jüngsten Einträge. „Ausgusskammer leeren“ meldet
   das Gerät nicht. Das Gerät zeigt außerdem Empfehlungen (`descaling`, `cleaningShort`, `cleaningLong`,
   `filterChange` = 1/2), die die API als `empfehlungen` ausgibt, und ggf. `errorNumber` (als Hindernis

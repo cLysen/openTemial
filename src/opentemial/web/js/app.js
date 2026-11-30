@@ -15,12 +15,15 @@ const PHASEN = {
 };
 const SCHRITTE = ["Start", "Aufheizen", "Ziehen", "Servieren"];
 const ZUSTAENDE = { bruehen: "Brüht", kurzspuelung: "Kurzspülung", reinigung: "Reinigung", entkalken: "Entkalken",
-  restentleerung: "Restentleerung", abbruch: "Bricht ab" };
-// Wartungen (am Gerät unter „Wartung“) und Empfehlungen des Geräts
-const WARTUNGEN = { kurzspuelung: "Kurzspülung", reinigung: "Reinigung", entkalken: "Entkalken", restentleerung: "Restentleerung" };
+  restentleerung: "Restentleerung", neustart: "Wartung nach Neustart" };
+// Wartungen (am Gerät unter „Wartung“ und die, die es nach dem Einschalten verlangt) und Empfehlungen des Geräts
+const WARTUNGEN = { kurzspuelung: "Kurzspülung", reinigung: "Reinigung", entkalken: "Entkalken", restentleerung: "Restentleerung",
+  neustart: "Wartung nach Neustart" };
 const EMPFEHLUNGEN = { entkalken: "Entkalken", kurzspuelung: "Kurzspülung", reinigung: "Reinigung", filter: "Filterwechsel" };
 const FARBEN = ["#5f8a3a", "#7d9a2f", "#3f7f5f", "#c9b27a", "#d19a3a", "#7a3e1d", "#b23a48", "#6d4c8a"];
 const STANDARD_WERTE = { name: "Tee", temperatur: 80, menge: 300, ziehzeit: 120, aufguesse: 1, ziehzeit_plus: 0, aufwecken: false };
+// Vorgabe für ein neues Preset ohne Vorlage
+const NEUES_PRESET = { name: "", temperatur: 100, menge: 500, ziehzeit: 300, aufguesse: 1, ziehzeit_plus: 0, aufwecken: false };
 
 const z = {
   geraete: new Map(),     // serie -> Gerät aus der API
@@ -267,8 +270,10 @@ function heroHtml(g) {
     text = "Bitte am Gerät die Kanne leeren.";
   } else if (g.wartung) {
     // Wartung läuft am Gerät: keine Restzeit, nur der Zustand (Test 2026-11-28)
-    titel = `${WARTUNGEN[g.wartung.art] || "Wartung"} läuft`;
-    text = "Bitte folge den Anweisungen am Gerät.";
+    const neustart = g.wartung.art === "neustart";
+    titel = neustart ? WARTUNGEN.neustart : `${WARTUNGEN[g.wartung.art] || "Wartung"} läuft`;
+    text = neustart ? "Nach dem Einschalten verlangt der Temial eine Kurzspülung oder Reinigung. Bitte folge den Anweisungen am Gerät."
+      : "Bitte folge den Anweisungen am Gerät.";
     mitte = `${ic(g.wartung.art === "entkalken" ? "droplets" : "droplet")}<div class="ot-ring-klein">gestartet</div>
       <div class="ot-ring-klein" data-seit="${g.wartung.seit}">${seit(g.wartung.seit)}</div>`;
     klasse = "wartung";
@@ -543,7 +548,7 @@ function formularHtml() {
   const f = z.form;
   const nameZeile = `<label class="ot-zeile">${ic("pencil")}<span class="ot-zeile-text">
       <input class="ot-name" data-feld="name" maxlength="${z.grenzen?.name?.max ?? 40}" value="${esc(f.name)}" placeholder="Name" autocomplete="off">
-      <small>Name · am Gerät sind etwa 10 Zeichen sichtbar</small></span></label>
+      <small>Name · am Gerät sind etwa 12 Zeichen sichtbar</small></span></label>
     <div class="ot-fehler" data-fehler="name" hidden></div>`;
   const aufwecken = `<label class="ot-zeile">${ic("sunrise")}<span class="ot-zeile-text"><span class="ot-zeile-wert">Aufwecken</span>
       <small>Teeblätter vor dem ersten Aufguss kurz anspülen</small></span>
@@ -626,10 +631,16 @@ function presetSeite(r) {
   const vorlage = neu && r.vorlage ? z.presets.find((p) => p.id === r.vorlage) : null;
   if (!neu && !preset) return `<div class="app-karte app-leer mt-4"><h2>Preset nicht gefunden</h2><a class="app-knopf" href="#/presets">Zu den Presets</a></div>`;
   if (!z.form || z.form.art !== "preset" || z.form.id !== r.id || z.form.vorlage !== (r.vorlage || "")) {
-    formStarten(preset ? presetWerte(preset) : vorlage ? presetWerte(vorlage) : { name: "", farbe: FARBEN[0] }, "preset", r.id);
+    formStarten(preset ? presetWerte(preset) : vorlage ? presetWerte(vorlage) : { ...NEUES_PRESET, farbe: FARBEN[0] }, "preset", r.id);
     z.form.vorlage = r.vorlage || "";
   }
-  const farben = [...new Set([...FARBEN, z.form.farbe])].map((f) => `<button type="button" class="ot-farbe" style="--farbe:${esc(f)}" data-farbe="${esc(f)}" aria-pressed="${f === z.form.farbe}" aria-label="Farbe ${esc(f)}"></button>`).join("");
+  // Feste Farben und ein bunter Knopf für eine eigene Farbe (Farbwähler des Browsers). Eine Farbe außerhalb der Liste
+  // zeigt der bunte Knopf in der Mitte.
+  const gewaehlt = (z.form.farbe || FARBEN[0]).toLowerCase();
+  const eigen = !FARBEN.includes(gewaehlt);
+  const farben = FARBEN.map((f) => `<button type="button" class="ot-farbe" style="--farbe:${f}" data-farbe="${f}" aria-pressed="${f === gewaehlt}" aria-label="Farbe ${f}"></button>`).join("")
+    + `<label class="ot-farbe ot-farbe-eigen${eigen ? " aktiv" : ""}" style="--farbe:${esc(gewaehlt)}" title="Eigene Farbe">
+        <input type="color" data-farbwahl value="${esc(gewaehlt)}" aria-label="Eigene Farbe wählen"></label>`;
   const unter = vorlage ? `Vorlage: ${esc(presetName(vorlage))}` : "Wird nur auf diesem Server gespeichert";
   return `<div class="row justify-content-center"><div class="col-lg-8">
     <div class="app-seitenkopf app-seitenkopf-zurueck"><a class="app-zurueck" href="#/presets" aria-label="Zurück">${ic("chevron-left")}</a>
@@ -893,8 +904,21 @@ function planWarnungen(g, zeit, ausser = null) {
 function planHinweiseHtml(warnungen) {
   const karten = warnungen.map((h) => `<div class="app-karte app-hinweiskarte py-2"><span class="app-blase">${ic("triangle-alert")}</span>
       <div class="app-hinweiskarte-text"><b>${esc(h)}</b></div></div>`).join("");
+  // Aufwecken spült Wasser in den Abwassertank. Ist er fast voll, hält das Gerät an, bis jemand ihn leert.
+  const aufwecken = z.form?.aufwecken ? `<div class="app-liste mb-3"><div class="app-karte app-hinweiskarte py-2">
+      <span class="app-blase">${ic("trash")}</span><div class="app-hinweiskarte-text"><b>Abwassertank vorher leeren</b>
+      <span>Aufwecken spült Wasser in den Abwassertank. Ist er fast voll, hält das Gerät an, bis er geleert ist.</span></div></div></div>` : "";
   return `${karten ? `<p class="app-leise small mb-2">Stand jetzt, bitte bis zum Start beheben:</p><div class="app-liste mb-3">${karten}</div>` : ""}
-    <p class="app-leise small">${ic("info")} Vorher den Tee in die Brühkammer geben, den Deckel schließen und genug Wasser einfüllen.</p>`;
+    ${aufwecken}<p class="app-leise small">${ic("info")} Vorher den Tee in die Brühkammer geben, den Deckel schließen und genug Wasser einfüllen.</p>`;
+}
+
+function zeitzone() {
+  // Zur Kontrolle beim Einplanen: Die App rechnet Datum und Uhrzeit in der Zeitzone dieses Browsers um
+  const min = -new Date().getTimezoneOffset();
+  const versatz = `UTC${min < 0 ? "−" : "+"}${Math.floor(Math.abs(min) / 60)}${Math.abs(min) % 60 ? `:${zweistellig(Math.abs(min) % 60)}` : ""}`;
+  let name = "";
+  try { name = Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch { /* ohne Namen geht es auch */ }
+  return name ? `${name}, ${versatz}` : versatz;
 }
 
 function planZeitHinweis() {
@@ -912,7 +936,8 @@ function zeitWahlHtml() {
   return `<div class="ot-plan-tage">${chip(0, "Heute")}${chip(1, "Morgen")}</div>
     <div class="ot-planzeit"><input type="date" class="form-control" data-plan-datum value="${esc(pz.datum)}" min="${tagIn(0)}" max="${tagIn(7)}" aria-label="Datum">
       <input type="time" class="form-control" data-plan-uhrzeit value="${esc(pz.uhrzeit)}" aria-label="Uhrzeit"></div>
-    <p class="app-leise small mt-2 mb-0" data-plan-text>${esc(planZeitHinweis())}</p>`;
+    <p class="app-leise small mt-2 mb-0" data-plan-text>${esc(planZeitHinweis())}</p>
+    <p class="app-leise small mt-1 mb-0">Jetzt ist es <span data-uhr-jetzt>${uhrzeitWert(new Date())}</span> Uhr (${esc(zeitzone())}).</p>`;
 }
 
 function planAnzeigeAktualisieren() {
@@ -1130,6 +1155,7 @@ function ticken() {
     if (!erstes) zeichnen();
   }
   document.querySelectorAll("[data-seit]").forEach((el) => { el.textContent = seit(Number(el.dataset.seit)); });
+  document.querySelectorAll("[data-uhr-jetzt]").forEach((el) => { el.textContent = uhrzeitWert(new Date()); });
   if (g && route().seite === "uebersicht") {
     const rest = restzeit(g);
     const el = $("[data-countdown]");
@@ -1151,6 +1177,19 @@ function wertSetzen(feld, wert) {
   const regler = $(`[data-regler="${feld}"]`);
   if (regler && Number(regler.value) !== wert) regler.value = wert;
   fehlerZeigen({});
+}
+
+function farbeSetzen(farbe) {
+  // Nur Markierungen tauschen, nicht neu zeichnen: sonst schließt sich der Farbwähler beim Ziehen
+  farbe = farbe.toLowerCase();
+  z.form.farbe = farbe;
+  document.querySelectorAll("[data-farbe]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.farbe === farbe)));
+  const wahl = $("[data-farbwahl]");
+  if (!wahl) return;
+  const knopf = wahl.closest(".ot-farbe-eigen");
+  knopf.classList.toggle("aktiv", !FARBEN.includes(farbe));
+  knopf.style.setProperty("--farbe", farbe);
+  if (wahl.value !== farbe) wahl.value = farbe;
 }
 
 function fehlerZeigen(felder) {
@@ -1281,8 +1320,7 @@ document.addEventListener("click", (ev) => {
     const feld = ziel.dataset.stufe;
     wertSetzen(feld, z.form[feld] + Number(ziel.dataset.um));
   } else if (ziel.dataset.farbe) {
-    z.form.farbe = ziel.dataset.farbe;
-    document.querySelectorAll("[data-farbe]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.farbe === z.form.farbe)));
+    farbeSetzen(ziel.dataset.farbe);
   } else if (ziel.dataset.ziel) {
     location.hash = ziel.dataset.ziel;
   } else {
@@ -1313,7 +1351,10 @@ document.addEventListener("keydown", (ev) => {
 
 document.addEventListener("change", async (ev) => {
   const el = ev.target;
-  if (el.dataset.schalter && z.form) z.form[el.dataset.schalter] = el.checked;
+  if (el.dataset.schalter && z.form) {
+    z.form[el.dataset.schalter] = el.checked;
+    if (z.planZeit && $("[data-plan-warnungen]")) planAnzeigeAktualisieren();   // Hinweis zum Abwassertank
+  }
   if (el.dataset.appPreset) {
     const aus = new Set(z.einstellungen.appPresetsAus);
     if (el.checked) aus.delete(el.dataset.appPreset); else aus.add(el.dataset.appPreset);
@@ -1325,6 +1366,7 @@ document.addEventListener("change", async (ev) => {
 
 document.addEventListener("input", (ev) => {
   if (ev.target.dataset.regler) wertSetzen(ev.target.dataset.regler, Number(ev.target.value));
+  if ("farbwahl" in ev.target.dataset && z.form) farbeSetzen(ev.target.value);
   if (z.planZeit && ("planDatum" in ev.target.dataset || "planUhrzeit" in ev.target.dataset)) {
     z.planZeit["planDatum" in ev.target.dataset ? "datum" : "uhrzeit"] = ev.target.value;
     planAnzeigeAktualisieren();

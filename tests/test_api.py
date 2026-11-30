@@ -352,6 +352,20 @@ async def test_wartung_wird_erfasst(api_client, verbinden, registry):
     assert (await (await api_client.get(f"/api/geraete/{SERIE}")).json())["wartung"] is None
 
 
+async def test_wartung_nach_neustart(api_client, verbinden, registry):
+    """Nach dem Einschalten verlangt das Gerät eine Kurzspülung oder Reinigung und meldet dabei deviceState 6
+    (2026-11-29). Das ist kein Abbruch, sondern eine Wartung."""
+    fake = await _bereit(verbinden, registry)
+    await fake.schicken(geraetestatus(deviceState=6))
+    await warten_bis(lambda: registry.geraete[SERIE].wartung is not None)
+    g = await (await api_client.get(f"/api/geraete/{SERIE}")).json()
+    assert g["zustand"] == "neustart" and g["wartung"]["art"] == "neustart"
+    assert "Gerät ist beschäftigt (Wartung nach Neustart)" in g["hindernisse"]
+    await fake.schicken(geraetestatus(deviceState=0))
+    await warten_bis(lambda: len(registry.verlauf.wartungen()["eintraege"]) == 1)
+    assert set((await (await api_client.get("/api/wartung")).json())["letzte"]) == {"neustart"}
+
+
 async def test_empfehlungen_und_fehlernummer(api_client, verbinden, registry):
     await _bereit(verbinden, registry, descaling=1, filterChange=2, cleaningShort=0, errorNumber=334)
     g = await (await api_client.get(f"/api/geraete/{SERIE}")).json()

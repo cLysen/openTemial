@@ -54,14 +54,18 @@ GERAETEZUSTAENDE = {
     3: "reinigung",       # CLEANING_LONG
     4: "entkalken",       # DESCALING
     5: "restentleerung",  # PUMP_EMPTY (am Gerät „Restentleerung“, Test 2026-11-28)
-    6: "abbruch",         # CANCELING
+    # CANCELING laut Original-App. Beobachtet nur nach dem Einschalten bzw. einem Absturz, solange das Gerät die
+    # verlangte Kurzspülung oder Reinigung ausführt (2026-11-25, 2026-11-29). Ein Abbruch per Fernsteuerung bleibt
+    # bei deviceState 1 mit phase 6 (docs/protokoll.md).
+    6: "neustart",
 }
 
 # Für Meldungen an Menschen
-ZUSTAENDE_TEXT = {1: "brüht", 2: "spült", 3: "reinigt", 4: "entkalkt", 5: "Restentleerung", 6: "bricht ab"}
+ZUSTAENDE_TEXT = {1: "brüht", 2: "spült", 3: "reinigt", 4: "entkalkt", 5: "Restentleerung", 6: "Wartung nach Neustart"}
 
-# Wartungen, die das Gerät als deviceState meldet (Menü „Wartung“ am Gerät). „Ausgusskammer leeren“ bleibt bei 0.
-WARTUNGEN = {2: "kurzspuelung", 3: "reinigung", 4: "entkalken", 5: "restentleerung"}
+# Wartungen, die das Gerät als deviceState meldet: Menü „Wartung“ am Gerät (2–5) und die Wartung, die es nach dem
+# Einschalten verlangt (6). „Ausgusskammer leeren“ bleibt bei 0.
+WARTUNGEN = {2: "kurzspuelung", 3: "reinigung", 4: "entkalken", 5: "restentleerung", 6: "neustart"}
 # Empfehlungsfelder in deviceStatus: 0 nicht nötig, 1 empfohlen, 2 erforderlich (Original-App)
 EMPFEHLUNGEN = {"descaling": "entkalken", "cleaningShort": "kurzspuelung", "cleaningLong": "reinigung",
                 "filterChange": "filter"}

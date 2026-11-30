@@ -41,7 +41,7 @@ CREATE INDEX IF NOT EXISTS aufguesse_zeit ON aufguesse (zeit);
 CREATE TABLE IF NOT EXISTS wartungen (
     id      INTEGER PRIMARY KEY AUTOINCREMENT,
     serie   TEXT NOT NULL,
-    art     TEXT NOT NULL,                 -- kurzspuelung, reinigung, entkalken, restentleerung
+    art     TEXT NOT NULL,                 -- kurzspuelung, reinigung, entkalken, restentleerung, neustart
     beginn  REAL NOT NULL,
     ende    REAL NOT NULL
 );

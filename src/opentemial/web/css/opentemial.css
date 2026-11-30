@@ -108,7 +108,14 @@ html[data-bs-theme="dark"]:has(.app-opentemial) { --ot-himmel: linear-gradient(1
 .ot-preset:active { transform: scale(0.97); }
 .ot-preset b { font-weight: 600; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ot-preset-info { font-size: 0.8rem; color: var(--app-leise); }
-@media (min-width: 768px) { .ot-leiste { flex-wrap: wrap; overflow: visible; margin: 0 0 0.75rem; padding: 0.25rem 0 0.9rem; } }
+/* Ab Tablet ein Raster über die ganze Spalte, damit die Kacheln mit „Geplant“ darüber bündig abschließen */
+@media (min-width: 768px) {
+  .ot-leiste { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.75rem, 1fr)); overflow: visible;
+    margin: 0 0 0.75rem; padding: 0.25rem 0 0.9rem; }
+  .ot-preset { min-width: 0; }
+}
+/* „Geplant“ steht mit dem Link „Alle“ in einem Abschnitt: auf derselben Höhe wie „Gerät“ in der Nachbarspalte */
+[data-teil="geplant"] .app-abschnitt { margin: 0 0 0.6rem; }
 .ot-farbpunkt { display: inline-flex; align-items: center; justify-content: center; width: 2.4rem; height: 2.4rem;
   border-radius: 50%; flex-shrink: 0; background: var(--farbe, var(--app-akzent)); color: #fff; }
 .ot-farbpunkt .ic { width: 1.15rem; height: 1.15rem; }
@@ -149,7 +156,16 @@ html[data-bs-theme="dark"]:has(.app-opentemial) { --ot-himmel: linear-gradient(1
 .ot-farben { display: flex; flex-wrap: wrap; gap: 0.6rem; }
 .ot-farbe { width: 2.4rem; height: 2.4rem; padding: 0; border: 0; border-radius: 50%; background: var(--farbe);
   box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.08); }
-.ot-farbe[aria-pressed="true"] { outline: 3px solid var(--app-akzent); outline-offset: 2px; }
+/* Ring statt outline: Bootstrap nimmt angetippten Knöpfen das outline (button:focus:not(:focus-visible)) */
+.ot-farbe[aria-pressed="true"], .ot-farbe-eigen.aktiv {
+  box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.08), 0 0 0 2px var(--app-karte), 0 0 0 5px var(--app-akzent); }
+/* Eigene Farbe: bunter Knopf, darin unsichtbar der Farbwähler des Browsers; gewählt zeigt er die Farbe in der Mitte */
+.ot-farbe-eigen { position: relative; margin: 0; cursor: pointer;
+  background: conic-gradient(#e5484d, #f5a524, #f2d43d, #46a758, #12a594, #0090ff, #8e4ec6, #e5484d); }
+.ot-farbe-eigen.aktiv::after { content: ""; position: absolute; inset: 0.5rem; border-radius: 50%; background: var(--farbe);
+  box-shadow: 0 0 0 2px var(--app-karte); pointer-events: none; }
+.ot-farbe-eigen input { position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; border: 0; opacity: 0; cursor: pointer; }
+.ot-farbe-eigen:has(input:focus-visible) { outline: 2px solid var(--app-akzent); outline-offset: 3px; }
 /* Ausgeblendetes App-Preset in den Einstellungen: ausgegraut, der Schalter bleibt bedienbar */
 .ot-zeile.ot-aus > :not(.app-schalter) { opacity: 0.4; filter: grayscale(1); transition: opacity 0.15s; }
 .ot-fehler { color: var(--bs-danger-text-emphasis); font-size: 0.85rem; padding: 0 1.1rem 0.8rem; }

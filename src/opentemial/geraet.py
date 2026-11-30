@@ -275,7 +275,7 @@ class Geraet:
         return erledigt
 
     def _wartung_verfolgen(self, zustand: Any) -> None:
-        """Beginn und Ende einer Wartung (deviceState 2–5) für den Verlauf. Das Gerät schickt dabei weder brewStatus
+        """Beginn und Ende einer Wartung (deviceState 2–6) für den Verlauf. Das Gerät schickt dabei weder brewStatus
         noch Restzeit, nur den Zustand (Test 2026-11-28)."""
         art = p.WARTUNGEN.get(zustand) if isinstance(zustand, int) else None
         if self.wartung and self.wartung[0] != art:

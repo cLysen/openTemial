@@ -19,7 +19,7 @@ MAX_PRESETS = 100
 
 # App-Presets: die Teesorten aus dem PDF „Temial-Codes für deine Lieblingsteesorten“ von Vorwerk (docs/qr-codes.md),
 # nur die Werte (Ziehzeit, Temperatur, Aufgüsse, Aufwecken-Symbol, Farbe), ohne die Codes. Die Aufgüsse zählt openTemial selbst. Die Menge steht
-# nicht im PDF; 500 ml wie beim gescannten Schwarztee. Namen höchstens 10 Zeichen (Verlauf am Gerät).
+# nicht im PDF; 500 ml wie beim gescannten Schwarztee. Namen höchstens 10 Zeichen (am Gerät sind etwa 12 sichtbar).
 VORWERK_SORTEN = [
     # name, teaId, ziehzeit s, temperatur °C, aufgüsse, aufwecken, farbe (Streifen im PDF)
     ("Schwarztee", 20026, 120, 95, 2, False, "#9f3122"),

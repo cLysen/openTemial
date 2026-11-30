@@ -137,9 +137,18 @@ Status: **offen** · **in Arbeit** · **beantwortet**. Antworten bitte mit Kennz
 ### C11 Lässt sich eine Wartung (Spülen, Entkalken) aus der Ferne starten oder abbrechen?
 - Status: beantwortet
 - Antwort: Nein. Die Original-App hat dafür keinen Befehl, und `remoteTea` `pause`/`cancel`/`done` ignoriert das
-  Gerät während des Entkalkens. **[belegt]** (2026-11-28). Sichtbar sind nur `deviceState` 2–5, die Tanks und die
+  Gerät während des Entkalkens. **[belegt]** (2026-11-28). Sichtbar sind nur `deviceState` 2–6, die Tanks und die
   Empfehlungsfelder. Offen bleibt, wann das Gerät `descaling` usw. auf 1 oder 2 setzt. Details in
   [protokoll.md](protokoll.md), „Wartung am Gerät (2026-11-28)“.
+
+### C12 Was bedeutet `deviceState` 6?
+- Status: beantwortet
+- Antwort: Die Wartung, die das Gerät nach dem Einschalten verlangt (nach einem Stromausfall oder Absturz), nicht ein
+  Abbruch, obwohl die Original-App den Wert CANCELING nennt. Gesehen beim Absturz am 2026-11-25 und nach einem
+  Stromausfall am 2026-11-29 (Reinigung gewählt, die ganze Zeit kein `deviceState` 2–5) und am 2026-11-30
+  (Kurzspülung gewählt, mitgeschnitten, durchgehend 6). **[belegt]** Kurzspülung und Reinigung nach dem Einschalten
+  lassen sich daran also nicht unterscheiden. Die Deutung als „Wartung nach Neustart“ ist **[abgeleitet]**, weil ein
+  Abbruch per Fernsteuerung bei `deviceState` 1 bleibt. Details in [protokoll.md](protokoll.md), „Wartung am Gerät“.
 
 ## QR-Presets
 

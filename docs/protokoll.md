@@ -339,7 +339,8 @@ Reaktion **[belegt]**:
 - **Das Gerät übernimmt `name` in seinen Verlauf.** Das Feld ist sehr klein, ein langer Name wird abgeschnitten
   („openTemial …“). Neben unseren Einträgen stehen dort z. B. „Schwarztee“ (QR-Code) und „Manueller Tee“
   (manuelles Brühen). **[belegt]** (Beobachtung am Gerät, 2026-11-25)
-- Folge für die App: **Preset-Namen kurz halten** (etwa ≤ 10 Zeichen sind sicher lesbar). **[abgeleitet]**
+- Folge für die App: **Preset-Namen kurz halten**, etwa 12 Zeichen sind lesbar. **[abgeleitet]** (zuerst 10 geschätzt,
+  nach Beobachtung von Marcel am 2026-11-30 auf 12 angehoben)
 - Ob `color`/`description` irgendwo angezeigt werden und ob sich ein Verlaufseintrag erneut brühen lässt, ist **[offen]**.
 - Auch 100 ml funktionieren, obwohl das Display mindestens 200 ml zulässt. **[belegt]**
 - **Servieren:** Nach dem Brühen bleibt das Gerät in `phase` 4, bis am Gerät serviert wird (hier ca. 5 min). Beim
@@ -441,6 +442,7 @@ Folgerungen:
 - Ein Wert außerhalb des zulässigen Bereichs bringt die Firmware zum **Absturz und Neustart** (ca. 28 s). **[belegt]**
   Die Firmware prüft den Befehl also nicht. **[abgeleitet]**
 - `deviceState` 6 = Pflicht-Spülung nach Neustart bzw. Fehler. Eine selbst gestartete Spülung ist `2`. **[abgeleitet]**
+  Nach einem Stromausfall ebenso (2026-11-29, siehe „Wartung am Gerät“).
 - **Der Server muss alle Parameter selbst gegen die Gerätegrenzen prüfen**, bevor er `brewTea` sendet.
   Festgelegt: nur innerhalb der UI-Grenzen senden, also **65–100 °C und 200–500 ml** (siehe
   [entscheidungen.md](entscheidungen.md)). 100 ml liefen zwar, werden aber nicht genutzt.
@@ -570,7 +572,8 @@ Alle Wartungen über das Menü „Wartung“ am Gerät, mitgeschnitten (`capture
 | Ausgusskammer leeren | bleibt **0** | ca. 36 s | nur der Auslauf fährt nach vorn (3) und zurück |
 | Restentleerung | **5** | ca. 90 s | Der Frischwassertank soll entnommen werden, `enoughFreshWater` false |
 | Entkalken | **4** | ca. 22 min (mit Entkalker) | siehe unten |
-| Reinigung | 3 laut App | – | nicht getestet |
+| Reinigung | 3 laut App | – | im Menü nicht getestet |
+| Wartung nach dem Einschalten | **6** | – | nach Stromausfall oder Absturz, siehe unten |
 
 - Während keiner Wartung schickt das Gerät `brewStatus`, `brewingComplete` oder eine Restzeit. Von außen sichtbar sind
   nur `deviceState`, die Tanks und die Stellung von Lift und Auslauf.
@@ -579,6 +582,36 @@ Alle Wartungen über das Menü „Wartung“ am Gerät, mitgeschnitten (`capture
 - `positionOutlet` 6 (laut App LOCKED) kam beim Entkalken für eine Sekunde vor.
 - Die Empfehlungsfelder `descaling`, `cleaningShort`, `cleaningLong` und `filterChange` standen vor und nach allen
   Wartungen auf 0. Wann das Gerät 1 (empfohlen) oder 2 (erforderlich) meldet, ist **[offen]**.
+
+**Wartung nach dem Einschalten** (2026-11-29, das Gerät war stromlos): Das Display verlangt wie nach jedem
+Stromausfall eine Reinigung oder Kurzspülung. Gewählt wurde Reinigung, ihr erster Schritt ist „Restentleerung der
+Pumpe“. Die Web-App zeigte dabei „Bricht ab“, das Gerät meldete also `deviceState` 6. **[belegt]** (Beobachtung von
+Marcel) In der Zeit (eine lange Verbindung von etwa 8 min) hat der Server keine Wartung mit `deviceState` 2–5
+erkannt. **[belegt]** (Server-Log) Die Reinigung lief also nicht unter 3 (laut App CLEANING_LONG).
+
+- `deviceState` 6 heißt in der Original-App CANCELING, kam bisher aber nur nach dem Einschalten bzw. nach einem
+  Absturz vor (siehe „`brewTea` außerhalb der Grenzen“), jeweils während der verlangten Wartung. Ein Abbruch per
+  Fernsteuerung bleibt bei `deviceState` 1 mit phase 6. 6 bedeutet also in der Praxis „Wartung nach Neustart“.
+  **[abgeleitet]** openTemial erfasst 6 deshalb als Wartung `neustart`.
+
+**Kurzspülung nach dem Einschalten** (2026-11-30): Gerät einige Minuten stromlos, dann Kurzspülung gewählt.
+Mitgeschnitten über den Live-Stream des Servers (`captures/neustart-2026-11-30.jsonl`). **[belegt]**
+
+| Zeit | Ereignis |
+|---|---|
+| 07:59:01 | Gerät verbindet sich neu |
+| 07:59:02 | erster `deviceStatus`: **`deviceState` 6**, `activityState` 2, Lift 4 |
+| 07:59:06 | Lift 5, dann 2 |
+| 07:59:12 bis 08:01:25 | Auslauf wechselt zwischen 4, 0 und 1 (wie die Kurzspülung im Menü und die Pflicht-Spülung nach dem Absturz) |
+| 08:01:28 | Lift 4, um 08:01:47 Lift 5 |
+| 08:01:47 | **`deviceState` 0**, Lift 1, kurz darauf `activityState` 0 |
+
+- Auch die Kurzspülung nach dem Einschalten läuft durchgehend unter `deviceState` 6, nicht unter 2 wie im Menü.
+  Dauer knapp 3 min. **[belegt]**
+- `cleaningShort` und `cleaningLong` blieben 0, andere Felder kamen nicht hinzu. **[belegt]**
+- Kurzspülung und Reinigung nach dem Einschalten sind also am `deviceState` nicht zu unterscheiden, beide melden 6.
+  Unterschiede zeigen sich höchstens in Dauer und Ablauf: die Reinigung am 2026-11-29 dauerte mehrere Minuten länger
+  und beginnt mit der Restentleerung. **[abgeleitet]** openTemial nennt beides deshalb „Wartung nach Neustart“.
 
 **Entkalken**, Ablauf laut Display (Notizen von Marcel) und Mitschnitt:
 1. Start im Menü, `deviceState` 4. Er bleibt bis zum Ende 4, auch während der Spülgänge und wenn am Display
