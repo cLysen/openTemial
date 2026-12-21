@@ -179,6 +179,15 @@ async def test_offene_aufgussreihe_erlaubt_naechsten_aufguss(verbinden, registry
     assert g.hindernisse() == []
 
 
+def test_teerunde_bleibt_nach_neustart_fortsetzbar():
+    r = geraet_modul.Teerunde(geraet_modul.p.Bruehparameter(temperatur=80, menge=300, ziehzeit=60, aufguesse=3),
+                              fertig=1, beendet=True, fortsetzbar=True)
+    assert geraet_modul.Teerunde.laden(r.sichern()) == r
+    alt = r.sichern()
+    del alt["fortsetzbar"]                            # Zustand von 1.1.x
+    assert not geraet_modul.Teerunde.laden(alt).fortsetzbar
+
+
 async def test_zustand_uebersteht_neustart(tmp_path, verbinden, registry):
     fake, g = await _bruehend(verbinden, registry, phase=8)
     registry.datei = tmp_path / "zustand.json"

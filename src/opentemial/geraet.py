@@ -55,12 +55,16 @@ class Auftrag:
 class Teerunde:
     """Eine Reihe von Aufgüssen desselben Tees. openTemial zählt sie selbst: Jeder Aufguss ist ein Einzeltee mit
     derselben `uniqueId`, gezählt wird jede Abschlussmeldung mit dieser `uniqueId` (auch „Erneut aufgießen“ am Gerät).
+
+    Beendet das Gerät die Reihe vor dem letzten Aufguss („Beenden“ oder Zeitablauf bei „Erneut aufgießen?“), bleibt
+    sie `fortsetzbar`: Der nächste Aufguss lässt sich weiter starten, bis ein anderer Tee läuft oder „Fertig“ kommt.
     """
 
     auftrag: p.Bruehparameter
     fertig: int = 0              # abgeschlossene Aufgüsse
     abbruch: bool = False        # im laufenden Aufguss wurde abgebrochen
-    beendet: bool = False        # letzter Aufguss fertig, „Fertig“ gesendet oder abgebrochen
+    beendet: bool = False        # letzter Aufguss fertig, „Fertig“ gesendet, abgebrochen oder am Gerät beendet
+    fortsetzbar: bool = False    # am Gerät vor dem letzten Aufguss beendet, weitere Aufgüsse bleiben möglich
 
     @property
     def gesamt(self) -> int:
@@ -72,13 +76,14 @@ class Teerunde:
 
     def sichern(self) -> dict[str, Any]:
         return {"auftrag": dataclasses.asdict(self.auftrag), "fertig": self.fertig, "abbruch": self.abbruch,
-                "beendet": self.beendet}
+                "beendet": self.beendet, "fortsetzbar": self.fortsetzbar}
 
     @classmethod
     def laden(cls, d: dict[str, Any]) -> "Teerunde":
         auftrag = p.Bruehparameter(**d["auftrag"])
         auftrag.pruefen()
-        return cls(auftrag, int(d.get("fertig", 0)), bool(d.get("abbruch")), bool(d.get("beendet")))
+        return cls(auftrag, int(d.get("fertig", 0)), bool(d.get("abbruch")), bool(d.get("beendet")),
+                   bool(d.get("fortsetzbar")))
 
 
 class Geraet:
@@ -302,16 +307,21 @@ class Geraet:
             self._start_erwartet = time.monotonic()
 
     def _runde_am_geraet_beendet(self) -> None:
-        """Wird am Gerät „Fertig“ getippt (oder läuft „Erneut aufgießen?“ ab), meldet es deviceState 0: Die Runde ist
-        vorbei, auch wenn noch Aufgüsse übrig wären. Ausnahme: Direkt nach einem brewTea in der offenen Reihe meldet
-        das Gerät kurz deviceState 0, bevor der Aufguss startet (Mitschnitte 2026-11-25)."""
+        """Wird am Gerät „Fertig“ getippt (oder läuft „Erneut aufgießen?“ ab), meldet es deviceState 0: Die Reihe am
+        Gerät ist vorbei. Sind noch Aufgüsse übrig, bleibt die Runde fortsetzbar. Ausnahme: Direkt nach einem brewTea
+        in der offenen Reihe meldet das Gerät kurz deviceState 0, bevor der Aufguss startet (Mitschnitte 2026-11-25)."""
         r = self.runde
         if r is None or r.beendet or r.fertig == 0:
             return
         if self._start_erwartet is not None and time.monotonic() - self._start_erwartet < START_FRIST:
             return
+        # Ein Aufguss nach dem Ende am Gerät wartet im Standby noch auf die Verbindung, die mit deviceState 0 beginnt
+        if any(a.nachricht.get("op") == p.OP_BRUEHEN for a in self._warteschlange):
+            return
         r.beendet = True
-        log.info("%s: Runde am Gerät beendet (%d von %d Aufgüssen)", p.serie_maskiert(self.serie), r.fertig, r.gesamt)
+        r.fortsetzbar = r.fertig < r.gesamt and not r.abbruch
+        log.info("%s: Runde am Gerät beendet (%d von %d Aufgüssen)%s", p.serie_maskiert(self.serie), r.fertig, r.gesamt,
+                 ", der nächste bleibt möglich" if r.fortsetzbar else "")
 
     def _verlaufseintrag(self, inhalt: dict[str, Any]) -> Eintrag:
         """Woher der Tee kam: openTemial (uniqueId der laufenden Runde), Vorwerk-Code (teaId > 0) oder das Gerät."""
@@ -342,7 +352,12 @@ class Geraet:
 
     def _runde_zaehlen(self, inhalt: dict[str, Any]) -> None:
         r = self.runde
-        if r is None or r.beendet or str(inhalt.get("uniqueId")) != str(r.auftrag.eindeutige_id):
+        if r is None:
+            return
+        if str(inhalt.get("uniqueId")) != str(r.auftrag.eindeutige_id):
+            r.fortsetzbar = False  # inzwischen lief ein anderer Tee
+            return
+        if r.beendet:
             return
         if r.abbruch:
             r.beendet = True       # abgebrochen: die Runde ist vorbei
@@ -371,8 +386,13 @@ class Geraet:
 
     @property
     def naechster_aufguss_moeglich(self) -> bool:
+        """In der offenen Reihe („Erneut aufgießen?“) oder, wenn das Gerät die Reihe vorher beendet hat, in Ruhe."""
         r = self.runde
-        return self.reihe_offen and r is not None and not r.beendet and r.fertig < r.gesamt
+        if r is None or r.fertig >= r.gesamt:
+            return False
+        if r.fortsetzbar:
+            return (self.geraetestatus or {}).get("deviceState") == 0
+        return self.reihe_offen and not r.beendet
 
     async def naechster_aufguss(self) -> asyncio.Future[None]:
         """Nächster Aufguss der laufenden Runde: derselbe Einzeltee (gleiche uniqueId) ohne Aufwecken."""
@@ -384,7 +404,16 @@ class Geraet:
         # Werte des letzten Aufgusses.
         auftrag = dataclasses.replace(r.auftrag, aufwecken=False, ziehzeit=r.auftrag.ziehzeit_fuer(r.fertig + 1),
                                       ziehzeit_plus=0)
-        return await self.bruehen(auftrag, neue_runde=False)
+        # Nach dem Ende am Gerät ist es ein normaler Start aus der Ruhe, die Runde läuft damit wieder
+        fortsetzen = r.fortsetzbar
+        if fortsetzen:
+            r.beendet = r.fortsetzbar = False
+        try:
+            return await self.bruehen(auftrag, neue_runde=False)
+        except Exception:
+            if fortsetzen:
+                r.beendet = r.fortsetzbar = True
+            raise
 
     def _verbunden_pruefen(self) -> None:
         if not self.verbunden:
@@ -406,6 +435,14 @@ class Geraet:
 
     async def aufguesse_beenden(self) -> asyncio.Future[None]:
         """Beendet eine Reihe von Aufgüssen (`remoteTea done`, wie „fertig“ in der Original-App)."""
+        r = self.runde
+        if r and r.fortsetzbar:
+            # Am Gerät ist die Reihe schon zu Ende: nur das Angebot des nächsten Aufgusses zurückziehen
+            r.fortsetzbar = False
+            self._melden(self, "auftrag")
+            erledigt: asyncio.Future[None] = asyncio.get_running_loop().create_future()
+            erledigt.set_result(None)
+            return erledigt
         self._verbunden_pruefen()
         if self.runde:
             self.runde.beendet = True

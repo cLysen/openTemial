@@ -40,9 +40,11 @@ Gerät und Web-App laufen auf **getrennten Ports**. Das Gerät verbindet sich im
 - **Teerunde:** Mehrere Aufgüsse zählt openTemial selbst. Jeder Aufguss ist ein Einzeltee (`teaId` -20) mit derselben
   `uniqueId`; gezählt wird jede Abschlussmeldung mit dieser `uniqueId`, auch „Erneut aufgießen“ am Gerät. Eine
   Abschlussmeldung ohne neuen Vorgang (phase 0–3) seit der letzten ist eine Wiederholung des Geräts und zählt weder
-  in der Runde noch im Verlauf. Nach dem
-  letzten Aufguss sendet openTemial `remoteTea done`, ein Abbruch beendet die Runde. Die Runde wird mit dem Zustand
-  in `zustand.json` gesichert.
+  in der Runde noch im Verlauf. Nach dem letzten Aufguss sendet openTemial `remoteTea done`, ein Abbruch beendet die
+  Runde. Beendet das Gerät die Reihe vorher selbst („Beenden“ oder Zeitablauf bei „Erneut aufgießen?“), bleibt die
+  Runde fortsetzbar: „Nächster Aufguss“ startet dann denselben Einzeltee aus der Ruhe (`deviceState` 0), bis ein
+  anderer Tee fertig wird oder „Fertig“ kommt. „Fertig“ sendet in diesem Fall nichts ans Gerät, es zieht nur das
+  Angebot zurück. Die Runde wird mit dem Zustand in `zustand.json` gesichert.
 - Verteilt jede Änderung an die Abonnenten der Live-Updates.
 
 ## HTTP-API (`api.py`)
@@ -52,7 +54,7 @@ Gerät und Web-App laufen auf **getrennten Ports**. Das Gerät verbindet sich im
 | `GET /api/geraete`, `GET /api/geraete/{serie}` | Status (inkl. `bereit`, `hindernisse`, `phase`, Rohstatus) |
 | `POST /api/geraete/{serie}/bruehen` | JSON `{temperatur, menge, ziehzeit, aufguesse?, ziehzeit_plus?, aufwecken?, name?, beschreibung?, farbe?, preset?}`. 202 `gesendet`/`wartet`, 422 ungültig, 409 nicht bereit |
 | `POST /api/geraete/{serie}/pause`, `…/fortsetzen`, `…/abbrechen` | Fernsteuerung, 409 wenn nicht möglich |
-| `POST /api/geraete/{serie}/naechster-aufguss`, `…/aufguesse-beenden` | Teerunde: nächsten Aufguss senden (ohne Aufwecken, Ziehzeit + `ziehzeit_plus` je weiterem Aufguss) bzw. `remoteTea done` |
+| `POST /api/geraete/{serie}/naechster-aufguss`, `…/aufguesse-beenden` | Teerunde: nächsten Aufguss senden (ohne Aufwecken, Ziehzeit + `ziehzeit_plus` je weiterem Aufguss) bzw. `remoteTea done` (nach dem Ende am Gerät nur das Angebot zurückziehen) |
 | `GET /api/geplant`, `POST /api/geplant`, `PUT/DELETE /api/geplant/{id}` | Geplanter Tee, siehe Planer |
 | `GET /healthz` | Erreichbarkeit (`{"status": "ok"}`), ohne Gerätedaten, für Healthchecks und Reverse-Proxys |
 | `GET /api/info` | `{version, revision}`: Version aus `pyproject.toml`, Git-Commit des Images (`OPENTEMIAL_REVISION`, sonst leer) |

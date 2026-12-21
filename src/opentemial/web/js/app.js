@@ -250,12 +250,14 @@ function heroHtml(g) {
     mitte = `${ic(g.phase === "pausiert" ? "pause" : "timer")}
       <div class="ot-ring-zeit" data-countdown>${rest === null ? "–" : minSek(rest)}</div>
       <div class="ot-ring-klein">${g.temperatur != null ? `${Math.round(g.temperatur)} °C · ` : ""}verbleibend</div>`;
-  } else if (g.reiheOffen && g.naechsterAufgussMoeglich) {
-    const { fertig, gesamt } = g.runde;
+  } else if (g.naechsterAufgussMoeglich) {
+    const { name, fertig, gesamt } = g.runde;
     titel = `Aufguss ${fertig} von ${gesamt} fertig`;
     mitte = `${ic("layers")}<div class="ot-ring-zeit">${fertig}/${gesamt}</div><div class="ot-ring-klein">Aufgüsse</div>`;
     ringWert = fertig / gesamt;
-    text = "Der nächste Aufguss kann starten.";
+    // Hat das Gerät die Reihe schon beendet, liegt der Aufguss vielleicht Stunden zurück: dann mit Namen
+    text = g.reiheOffen ? "Der nächste Aufguss kann starten."
+      : `${name || "Dein Tee"}: Der nächste Aufguss kann jederzeit starten.`;
   } else if (g.reiheOffen) {
     titel = "Dein Tee ist fertig";
     mitte = ic("coffee", "ot-gross-ic");
@@ -290,7 +292,7 @@ function heroHtml(g) {
       <circle class="spur" cx="60" cy="60" r="52"/>
       <circle class="lauf" cx="60" cy="60" r="52" stroke-dasharray="${umfang}" stroke-dashoffset="${umfang * (1 - ringWert)}" data-ring/></svg>
       <div class="ot-ring-mitte">${mitte}</div></div>`;
-  const schritte = phase && phase.schritt !== undefined && !g.reiheOffen
+  const schritte = phase && phase.schritt !== undefined && !g.reiheOffen && !g.naechsterAufgussMoeglich
     ? `<div class="ot-schritte">${SCHRITTE.map((s, i) => (i === 0 && g.phase === "vorspuelen" ? "Aufwecken" : s)).map((s, i) => `<span class="ot-schritt ${i < phase.schritt ? "erledigt" : i === phase.schritt ? "aktiv" : ""}">${s}</span>`).join("")}</div>`
     : "";
   const band = bannerHtml(g, { seite: "" });
@@ -317,9 +319,12 @@ function aktionenHtml(g) {
       <button type="button" class="ot-rund leise d-none d-md-flex" data-aktion="pause"><span>${ic("pause")}</span>Pause</button>
       ${abbruchKnopf(g)}</div>`;
   }
-  if (g.reiheOffen) {
+  if (g.reiheOffen || g.naechsterAufgussMoeglich) {
+    // In der offenen Reihe steht „Nächster“ am Handy im runden Knopf. Hat das Gerät die Reihe schon beendet, bleibt
+    // dort „Brühen“, und „Fertig“ zieht nur das Angebot zurück.
+    const weiterKlasse = g.reiheOffen ? " d-none d-md-flex" : "";
     const weiter = g.naechsterAufgussMoeglich
-      ? `<button type="button" class="ot-rund d-none d-md-flex" data-aktion="naechster-aufguss"><span>${ic("play")}</span>Nächster Aufguss</button>` : "";
+      ? `<button type="button" class="ot-rund${weiterKlasse}" data-aktion="naechster-aufguss"><span>${ic("play")}</span>Nächster Aufguss</button>` : "";
     // Fertig ist am Handy nur dann im runden Knopf, wenn kein weiterer Aufguss wartet
     const fertigKlasse = g.naechsterAufgussMoeglich ? "" : " d-none d-md-flex";
     return `<div class="ot-aktionen">${weiter}

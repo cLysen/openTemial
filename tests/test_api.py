@@ -283,6 +283,79 @@ async def test_fertig_am_geraet_beendet_die_runde(api_client, verbinden, registr
     await fake.nichts_empfangen()                     # kein „Fertig“ vom Server nötig
 
 
+async def _am_geraet_beendet(api_client, fake, registry, **auftrag):
+    """Aufguss 1 von 2 fertig, dann beendet das Gerät „Erneut aufgießen?“ selbst (Beenden oder Zeitablauf; im Betrieb
+    am 2026-12-05 und 2026-12-21 gut 30 min nach dem Aufguss)."""
+    await api_client.post(f"/api/geraete/{SERIE}/bruehen", json={**GUELTIG, "aufguesse": 2, **auftrag})
+    uid = (await fake.empfangen())["content"]["uniqueId"]
+    await fake.schicken(bruehstatus(3))
+    await _aufguss_fertig(fake, registry, uid)
+    await fake.schicken(geraetestatus(deviceState=0))
+    await warten_bis(lambda: registry.geraete[SERIE].runde.beendet)
+    return uid
+
+
+async def test_naechster_aufguss_nach_ende_am_geraet(api_client, verbinden, registry):
+    fake = await _bereit(verbinden, registry)
+    uid = await _am_geraet_beendet(api_client, fake, registry, ziehzeit=60, ziehzeit_plus=30, aufwecken=True)
+    g = await (await api_client.get(f"/api/geraete/{SERIE}")).json()
+    assert g["naechsterAufgussMoeglich"] and not g["reiheOffen"]
+    await fake.nichts_empfangen()                     # kein „Fertig“, die Reihe am Gerät ist schon zu
+
+    # Start aus der Ruhe: derselbe Einzeltee wie in der offenen Reihe, die Runde läuft wieder
+    assert (await api_client.post(f"/api/geraete/{SERIE}/naechster-aufguss")).status == 202
+    c = (await fake.empfangen())["content"]
+    assert (c["uniqueId"], c["duration"], c["preWashTime"]) == (uid, 90, 0)
+    assert not registry.geraete[SERIE].runde.beendet
+    await fake.schicken(geraetestatus(deviceState=0))
+    await fake.schicken(bruehstatus(0))
+    await fake.schicken(geraetestatus(deviceState=1))
+    await fake.schicken(bruehstatus(3))
+    await _aufguss_fertig(fake, registry, uid)
+    n = await fake.empfangen()
+    assert n["op"] == "remoteTea" and n["content"]["action"] == "done"
+    assert [(e.aufguss, e.aufguesse, e.name) for e in registry.verlauf.liste()] == [(2, 2, "Grüntee"), (1, 2, "Grüntee")]
+    assert not registry.geraete[SERIE].naechster_aufguss_moeglich
+
+
+async def test_fertig_nach_ende_am_geraet_sendet_nichts(api_client, verbinden, registry):
+    fake = await _bereit(verbinden, registry)
+    await _am_geraet_beendet(api_client, fake, registry)
+    assert (await api_client.post(f"/api/geraete/{SERIE}/aufguesse-beenden")).status == 202
+    await fake.nichts_empfangen()                     # nur das Angebot ist weg
+    assert not registry.geraete[SERIE].naechster_aufguss_moeglich
+    assert (await api_client.post(f"/api/geraete/{SERIE}/naechster-aufguss")).status == 409
+
+
+async def test_anderer_tee_beendet_das_angebot(api_client, verbinden, registry):
+    fake = await _bereit(verbinden, registry)
+    await _am_geraet_beendet(api_client, fake, registry)
+    await fake.schicken(geraetestatus(deviceState=1))     # z. B. am Gerät gestartet: solange er läuft, kein Angebot
+    await fake.schicken(bruehstatus(2))
+    await warten_bis(lambda: registry.geraete[SERIE].phase == 2)
+    assert not registry.geraete[SERIE].naechster_aufguss_moeglich
+    await fake.schicken(_fertig_meldung("123"))
+    await fake.schicken(geraetestatus(deviceState=0))
+    await warten_bis(lambda: len(registry.verlauf.liste()) == 2)
+    assert not registry.geraete[SERIE].runde.fortsetzbar
+    assert not registry.geraete[SERIE].naechster_aufguss_moeglich
+
+
+async def test_naechster_aufguss_nach_ende_am_geraet_im_standby(api_client, verbinden, registry):
+    """Im Standby wartet der brewTea auf die Verbindung. Die beginnt mit deviceState 0, das ist kein Ende der Runde."""
+    fake = await _bereit(verbinden, registry)
+    uid = await _am_geraet_beendet(api_client, fake, registry)
+    await fake.schliessen()
+    await warten_bis(lambda: not registry.geraete[SERIE].verbunden)
+    r = await api_client.post(f"/api/geraete/{SERIE}/naechster-aufguss")
+    assert r.status == 202 and (await r.json())["status"] == "wartet"
+    fake = await verbinden()
+    await fake.schicken(geraetestatus(deviceState=0))
+    c = (await fake.empfangen())["content"]
+    assert c["uniqueId"] == uid
+    assert not registry.geraete[SERIE].runde.beendet
+
+
 async def test_kurzer_bereitschaftsstatus_beim_naechsten_aufguss(api_client, verbinden, registry):
     """Nach brewTea in der offenen Reihe meldet das Gerät kurz deviceState 0 (Mitschnitt 2026-11-25), das ist kein Ende."""
     fake = await _bereit(verbinden, registry)

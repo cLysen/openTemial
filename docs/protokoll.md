@@ -533,6 +533,11 @@ Folgerungen **[belegt]**:
 - Endet „Erneut aufgießen?“ am Gerät („Fertig“ getippt) bzw. per `done`, folgt `deviceState` 0 ohne neuen
   `brewStatus`. **[belegt]** für `done` (Test 4 oben) und für „Beenden“ am Gerät (T1 am 2026-11-28). openTemial wertet
   `deviceState` 0 ohne vorherigen `brewTea` (30 s) als Ende der Runde.
+- Im Betrieb kam dieses `deviceState` 0 auch ohne Bedienung aus der Ferne, gut 30 min nach dem ersten von zwei
+  Aufgüssen (2026-12-05: 31 min, 2026-12-21: 35 min). **[belegt]** (Log auf dem Server) Ob „Erneut aufgießen?“ dort
+  nach einer festen Zeit abläuft oder am Gerät „Beenden“ getippt wurde, ist **[offen]**. openTemial bietet danach
+  den nächsten Aufguss weiter an, als `brewTea` aus der Ruhe mit derselben `uniqueId`. Dass das Gerät eine schon
+  benutzte `uniqueId` bei `teaId` -20 einfach übernimmt, ist **[abgeleitet]** (es zählt nur bei Vorwerk-Codes selbst).
 
 ### Abwassertank wird während des Aufweckens voll (2026-11-25)
 
