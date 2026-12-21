@@ -7,6 +7,15 @@ Einträge mit **Aktion nötig** verlangen beim Update etwas von dir (z. B. eine 
 aktualisieren oder das Gerät neu einrichten). Alles andere läuft mit `docker compose pull && docker compose up -d` von
 selbst. Ablauf: [docs/aktualisieren.md](docs/aktualisieren.md).
 
+## 1.2.0 – 2026-12-21
+
+### Neu
+
+- **Nächster Aufguss auch später:** Beendet das Gerät eine Reihe von Aufgüssen vor dem letzten (etwa wenn „Erneut
+  aufgießen?“ nach einer Weile verschwindet), bietet die Übersicht den nächsten Aufguss weiter an, mit Namen und Stand
+  („Aufguss 1 von 2 fertig“). Er startet mit den Werten des nächsten Aufgusses, ohne Aufwecken. Das Angebot bleibt,
+  bis ein anderer Tee fertig ist oder du „Fertig“ tippst. „Fertig“ ändert dann am Gerät nichts.
+
 ## 1.1.2 – 2026-12-21
 
 ### Behoben
