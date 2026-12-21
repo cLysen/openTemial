@@ -7,6 +7,15 @@ Einträge mit **Aktion nötig** verlangen beim Update etwas von dir (z. B. eine 
 aktualisieren oder das Gerät neu einrichten). Alles andere läuft mit `docker compose pull && docker compose up -d` von
 selbst. Ablauf: [docs/aktualisieren.md](docs/aktualisieren.md).
 
+## 1.1.2 – 2026-12-21
+
+### Behoben
+
+- Bei Tees mit mehreren Aufgüssen meldet das Gerät einen fertigen Aufguss manchmal zweimal. openTemial zählte dann
+  doppelt: Nach dem ersten von zwei Aufgüssen stand die Runde schon auf „2 von 2“, „Nächster Aufguss“ fehlte, und
+  openTemial konnte die Reihe am Gerät mit „Fertig“ beenden. Auch im Verlauf und in der Statistik stand der Aufguss
+  doppelt. Jetzt zählt jeder Aufguss einmal. Doppelte Einträge aus der Zeit davor kannst du im Verlauf löschen.
+
 ## 1.1.1 – 2026-11-30
 
 ### Behoben
