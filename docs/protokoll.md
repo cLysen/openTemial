@@ -276,6 +276,14 @@ Erster `brewStatus`:
   `increments` die Anzahl der Aufgüsse. **[abgeleitet]**
 - `uniqueId` (als String) und `teaId` stammen direkt aus dem QR-Code (siehe [qr-codes.md](qr-codes.md)). **[belegt]**
 - Die Menge von 500 ml steht nicht auf dem PDF. Sie ist im Code verschlüsselt oder ein Gerätestandard. **[offen]**
+- **Manchmal kommt die Meldung doppelt.** Im Betrieb meldete das Gerät den ersten Aufguss einer Reihe zweimal kurz
+  hintereinander, über dieselbe Verbindung und ohne `brewStatus` dazwischen: am 2026-12-14 im Abstand von 1 s, am
+  2026-12-21 von 3 s (2 Aufgüsse, `teaId` -20, beide Male gleiche `uniqueId` und Werte). **[belegt]** (Verlauf und
+  Log auf dem Server, ohne Mitschnitt) Bei den übrigen vier Tees im Verlauf und in allen 18 Abschlussmeldungen der
+  Mitschnitte vom 2026-11-25 und 2026-11-28 kam sie nur einmal. Auslöser **[offen]**.
+- Nach einer Abschlussmeldung folgt in allen Mitschnitten als nächster `brewStatus` phase 4 oder 6, nie 0–3. Ein
+  neuer Vorgang beginnt immer mit phase 0–3. **[belegt]** openTemial zählt deshalb eine Abschlussmeldung ohne neuen
+  Vorgang seit der letzten nicht noch einmal.
 
 ### Manuelles Brühen (Preset „Kräutertee“, 200 ml, 65 °C, „Aufwecken“ an, 2026-11-25)
 

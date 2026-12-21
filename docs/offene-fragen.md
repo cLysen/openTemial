@@ -150,6 +150,14 @@ Status: **offen** · **in Arbeit** · **beantwortet**. Antworten bitte mit Kennz
   lassen sich daran also nicht unterscheiden. Die Deutung als „Wartung nach Neustart“ ist **[abgeleitet]**, weil ein
   Abbruch per Fernsteuerung bei `deviceState` 1 bleibt. Details in [protokoll.md](protokoll.md), „Wartung am Gerät“.
 
+### C13 Warum schickt das Gerät `brewingComplete` manchmal doppelt?
+- Status: offen
+- Notiz: Zweimal im Betrieb gesehen (2026-12-14 und 2026-12-21), jeweils beim ersten von zwei Aufgüssen, 1–3 s
+  Abstand, dieselbe Verbindung. **[belegt]** (Verlauf und Log, siehe [protokoll.md](protokoll.md), „`brewingComplete`“)
+  Ob das Gerät auf eine Antwort wartet und bei Verzögerung wiederholt, ist **[offen]**. Klären ließe es sich nur mit
+  einem Mitschnitt im Betrieb. openTemial ignoriert die Wiederholung, eine Antwort braucht es dafür nicht.
+- Antwort:
+
 ## QR-Presets
 
 ### Q1 Was macht das Gerät beim Scannen eines QR-Codes?

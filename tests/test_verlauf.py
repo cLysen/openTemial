@@ -81,6 +81,7 @@ async def test_aufguesse_einer_runde_im_verlauf(api_client, verbinden, registry)
     assert (e["quelle"], e["name"], e["farbe"], e["aufguss"], e["aufguesse"]) == ("app", "Grüntee", "#c3d500", 1, 2)
     assert (e["temperatur"], e["menge"], e["ziehzeit"], e["aufwecken"], e["abgebrochen"]) == (80, 300, 120, True, False)
     assert "serie" not in e
+    await fake.schicken(bruehstatus(3))         # der zweite Aufguss läuft, sonst wäre es eine Wiederholung
     await fake.schicken(_fertig(c["uniqueId"]))
     await warten_bis(lambda: registry.geraete[SERIE].runde.fertig == 2)
     assert [e["aufguss"] for e in await _verlauf(api_client)] == [2, 1]
@@ -89,6 +90,7 @@ async def test_aufguesse_einer_runde_im_verlauf(api_client, verbinden, registry)
 async def test_tee_vom_geraet_und_per_vorwerk_code(api_client, verbinden, registry):
     fake = await _bereit(verbinden, registry)
     await fake.schicken(_fertig(None, teaId=-20, temperature=70, volume=250, duration=120))   # am Gerät eingestellt
+    await fake.schicken(bruehstatus(0))
     await fake.schicken(_fertig(2520993764, teaId=20026, increment=1, increments=2))          # Schwarztee-Code
     await warten_bis(lambda: len(registry.verlauf.liste()) == 2)
     qr, manuell = await _verlauf(api_client)

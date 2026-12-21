@@ -42,6 +42,9 @@ PHASE_PAUSIERT = 5
 PHASE_ABBRUCH = 6
 PHASE_FERTIG = 8
 PHASEN_AKTIV = {1, 2, 3, 4, 5, 6}
+# Mit diesen Phasen beginnt ein Vorgang. Nach `brewingComplete` meldet das Gerät nur noch 4, 6 oder 8, bis ein neuer
+# Vorgang startet (alle Abschlussmeldungen in den Mitschnitten vom 2026-11-25 und 2026-11-28).
+PHASEN_VORGANG_BEGINNT = {0, 1, 2, 3}
 # Pause und Abbruch aus der Ferne: erprobt in phase 0 und 2 (docs/protokoll.md). In phase 4 ist der Tee fertig
 # und wartet aufs Servieren am Gerät, in phase 6 läuft der Abbruch schon.
 PHASEN_UNTERBRECHBAR = {1, 2, 3}

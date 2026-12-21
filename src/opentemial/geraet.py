@@ -90,6 +90,7 @@ class Geraet:
         self.letzter_vorgang: dict[str, Any] | None = None
         self.letzter_eintrag: Eintrag | None = None   # für den Verlauf, aus der letzten Abschlussmeldung
         self._abbruch_gesehen = False                  # phase 6 seit dem Start des laufenden Vorgangs
+        self._abschluss_gezaehlt = False               # brewingComplete des laufenden Vorgangs schon verarbeitet
         self.wartung: tuple[str, float] | None = None  # laufende Wartung (Art, Beginn)
         self.letzte_wartung: tuple[str, float, float] | None = None   # zuletzt beendete (Art, Beginn, Ende)
         self.runde: Teerunde | None = None
@@ -139,6 +140,8 @@ class Geraet:
             self._start_erwartet = None
             if n.inhalt.get("phase") == 0:
                 self._abbruch_gesehen = False
+            if n.inhalt.get("phase") in p.PHASEN_VORGANG_BEGINNT:
+                self._abschluss_gezaehlt = False
             if n.inhalt.get("phase") == p.PHASE_ABBRUCH:
                 self._abbruch_gesehen = True
                 if self.runde and not self.runde.beendet:
@@ -146,7 +149,13 @@ class Geraet:
             async with self._phase_geaendert:
                 self._phase_geaendert.notify_all()
             self._melden(self, "bruehstatus")
+        elif n.op == p.OP_BRUEHEN_FERTIG and self._abschluss_gezaehlt:
+            # Das Gerät schickt die Abschlussmeldung manchmal zweimal kurz hintereinander (2026-12-14 und 2026-12-21,
+            # 1 bzw. 3 s Abstand, dieselbe Verbindung). Doppelt gezählt wäre die Runde zu früh „fertig“.
+            log.info("%s: Abschlussmeldung wiederholt, nicht gezählt (uniqueId %s)",
+                     p.serie_maskiert(self.serie), n.inhalt.get("uniqueId"))
         elif n.op == p.OP_BRUEHEN_FERTIG:
+            self._abschluss_gezaehlt = True
             self.letzter_vorgang = n.inhalt | {"zeit": time.time()}
             self.letzter_eintrag = self._verlaufseintrag(n.inhalt)
             self._abbruch_gesehen = False

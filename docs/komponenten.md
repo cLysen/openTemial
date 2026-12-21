@@ -38,7 +38,9 @@ Gerät und Web-App laufen auf **getrennten Ports**. Das Gerät verbindet sich im
 - **Phase:** Kommt nach dem letzten `brewStatus` ein `deviceStatus` mit `deviceState` 0, ist die Phase überholt.
 - **Abbruch:** `pause` → warten auf phase 5 (bis 30 s) → `cancel`. Nur in phase 1–3 bzw. 5.
 - **Teerunde:** Mehrere Aufgüsse zählt openTemial selbst. Jeder Aufguss ist ein Einzeltee (`teaId` -20) mit derselben
-  `uniqueId`; gezählt wird jede Abschlussmeldung mit dieser `uniqueId`, auch „Erneut aufgießen“ am Gerät. Nach dem
+  `uniqueId`; gezählt wird jede Abschlussmeldung mit dieser `uniqueId`, auch „Erneut aufgießen“ am Gerät. Eine
+  Abschlussmeldung ohne neuen Vorgang (phase 0–3) seit der letzten ist eine Wiederholung des Geräts und zählt weder
+  in der Runde noch im Verlauf. Nach dem
   letzten Aufguss sendet openTemial `remoteTea done`, ein Abbruch beendet die Runde. Die Runde wird mit dem Zustand
   in `zustand.json` gesichert.
 - Verteilt jede Änderung an die Abonnenten der Live-Updates.

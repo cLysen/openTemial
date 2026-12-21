@@ -200,6 +200,31 @@ async def test_runde_zaehlt_selbst_und_schliesst_mit_fertig(api_client, verbinde
     assert registry.geraete[SERIE].runde.beendet
 
 
+async def test_doppelte_abschlussmeldung_zaehlt_einmal(api_client, verbinden, registry):
+    """Im Betrieb kam `brewingComplete` zweimal kurz hintereinander (2026-12-14, 2026-12-21). Die Runde stand danach
+    auf 2 von 2, und openTemial hat „Erneut aufgießen?“ nach dem ersten Aufguss mit „Fertig“ beendet."""
+    fake = await _bereit(verbinden, registry)
+    await api_client.post(f"/api/geraete/{SERIE}/bruehen", json={**GUELTIG, "aufguesse": 2})
+    uid = (await fake.empfangen())["content"]["uniqueId"]
+    await fake.schicken(bruehstatus(3))
+    await fake.schicken(_fertig_meldung(uid))
+    await _aufguss_fertig(fake, registry, uid)
+    await warten_bis(lambda: registry.geraete[SERIE].naechster_aufguss_moeglich)
+    assert registry.geraete[SERIE].runde.fertig == 1
+    assert [(e.aufguss, e.aufguesse) for e in registry.verlauf.liste()] == [(1, 2)]
+    await fake.nichts_empfangen()                     # kein „Fertig“
+
+    # Der zweite Aufguss ist ein neuer Vorgang und zählt wieder
+    assert (await api_client.post(f"/api/geraete/{SERIE}/naechster-aufguss")).status == 202
+    await fake.empfangen()
+    await fake.schicken(bruehstatus(3))
+    await _aufguss_fertig(fake, registry, uid)
+    n = await fake.empfangen()
+    assert n["op"] == "remoteTea" and n["content"]["action"] == "done"
+    assert registry.geraete[SERIE].runde.fertig == 2
+    assert [(e.aufguss, e.aufguesse) for e in registry.verlauf.liste()] == [(2, 2), (1, 2)]
+
+
 async def test_fremde_abschlussmeldung_zaehlt_nicht(api_client, verbinden, registry):
     fake = await _bereit(verbinden, registry)
     await api_client.post(f"/api/geraete/{SERIE}/bruehen", json={**GUELTIG, "aufguesse": 2})
